@@ -28,7 +28,7 @@ node scripts\check-update.mjs                                              # 版
 node scripts\bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
 ```
 
-输出形如 `[OK] v1.10.0 | 30525 chars | refs 9/9 | lessons 23/23 | scripts 6/6`，按三种情况处理：
+输出形如 `[OK] v1.10.0 | 30525 chars | refs 10/10 | lessons 23/23 | scripts 6/6`，按三种情况处理：
 
 | 输出 | 含义 | 动作 |
 |---|---|---|
@@ -92,6 +92,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | `references/feature-backlog-catalog.md` | 候选功能方向清单与建议格式 | 需要产出下一轮建议池时 |
 | `references/iteration-charter-50.md` | 长期迭代章程 50 条的落地索引（每条：落点 + 首个动作 + 交付物）、11 条缺口收敛做法、巡检轮规则 | 无人提问时主动推进；接「长期打磨」类需求时 |
 | `references/security-checklist.md` | 网页安全加固清单：响应头、防批量扫描与枚举、认证与会话、限速反爬、输入输出与上传、暴露面与监控，每条带验法 | 任何上线/改接口/改后台的批次 |
+| `references/env-matrix.md` | 环境矩阵：11 个技术维度（OS / 运行时版本 / 浏览器内核 / 视口 / 网络 / 反代部署 / 编码时区 / 输入 / 权限会话 / 无障碍 / 资源）+ 10 类使用者场景，每格带炸点与验法；P0/P1/P2 分层与交付声明块模板 | 开工定覆盖范围、改样式或改部署、发版前 |
 | `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算、悬空引用、经验索引一致、未决标记等 | 改完本技能后 |
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
@@ -102,9 +103,9 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | `_state/charter-cursor.json` | 巡检轮指针（上次检查到 50 条章程的第几条） | 巡检轮自动读写 |
 | `_state/update-check.json` | 版本检查缓存（上次联网结果与时间，24h 有效） | `check-update.mjs` 自动读写 |
 
-正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 30.5k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
+正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 31.6k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
 
-当前版本：1.10.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.11.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -179,6 +180,22 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - **服务端/接口**：关注契约、鉴权、幂等、迁移、备份、限流、日志脱敏、部署回滚和多客户端兼容。
 
 同一功能在不同端可以共用设计 token、接口契约、格式化逻辑和验收标准，但平台 API、导航、权限、存储、更新、推送和发布流程必须分别实现、分别验证。
+
+## 环境矩阵：同一个端，还得按版本和环境再分
+
+「在我这台机器上跑通了」是样本量为 1，不是验收。开工摸底时先定**本项目必须覆盖哪几行环境**，写进 README 的「支持范围」，再动手。
+
+三条铁律：
+
+- **最低版本必须真跑**：声明 Node ≥ 21 / Python ≥ 3.9 / Go ≥ 1.21 / PowerShell 5.1，就得在最低版本上真跑过一次；在更高版本通过不算覆盖。用了高版本 API 就在文件头注明所需版本，否则改兼容写法。
+- **内核必须跨家**：Blink（Chrome/Edge/国产壳）、WebKit（Safari，iOS 上所有浏览器都是它）、Gecko（Firefox ESR）至少各一。优先查头部差异：`new Date('2026-12-27 10:00')` 在 Safari 报 Invalid Date、`100vh` 与工具栏、第三方 Cookie 被拦。
+- **场景必须跨人**：首次用、用错了、只用手机、弱网离线、多人共用设备、多设备同时在线、数据很多、看不懂报错——每条都要能回答「那会怎样」。
+
+覆盖分层：**P0**（主力 OS + 主力内核 + 最低版本 + 320/390/1440 三档视口 + 弱网离线 + 越权）一个不漏；**P1**（次主流 OS/内核、平板横屏、反代与子路径、中文 IME、纯键盘）尽量覆盖，未覆盖写风险与用户自验命令；**P2**（超宽屏、折叠屏、老设备、Termux、读屏、IPv6-only）可抽样，登记待办。
+
+交付必须贴「环境与场景声明块」（模板见 `references/env-matrix.md` 第 6 节）：在哪验的、没验什么、结论如何。**没验就写没验**，禁止含糊成「已测试」或「基本没问题」。
+
+完整矩阵（11 个技术维度 + 10 类使用者场景，每格含炸点与验法）见 `references/env-matrix.md`；跨平台差异修到统一封装里，不要逐个 bug 打补丁。
 
 ## 上下文经济与批次纪律
 

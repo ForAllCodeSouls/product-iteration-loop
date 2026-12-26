@@ -1,6 +1,6 @@
 # product-iteration-loop
 
-> v1.10.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
+> v1.11.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
 
 一个交给 AI Agent 用的「多端产品持续迭代」Skill：把「改代码 → 验证 → 交付 → 沉淀」固化成可执行的门禁流程，而不是靠临场发挥。
 
@@ -16,6 +16,7 @@
   - `scripts/bind-project.mjs` — 项目绑定（`.pil-state.json` + `AGENTS.md` 托管区块，用过一次就一直用）
   - `scripts/viewport-check.mjs` — 多视口访问测试（电脑 / 平板 / 手机，走 CDP 真截图）
   - `scripts/security-check.mjs` — 暴露面体检（敏感路径 / 堆栈泄露 / SPA 兜底指纹）
+- **只在自己机器上验过**：环境矩阵把 OS / 运行时版本 / 浏览器内核 / 视口 / 弱网 / 编码时区 / 权限 / 无障碍逐维列出，P0 不漏，未验必须写明。
 - **没人提问就停摆**：`references/iteration-charter-50.md` + 巡检轮指针，每次 3 条顺延推进。
 
 ## 效果图（真实截图，非 AI 生成）
@@ -52,6 +53,7 @@ references/
   ui-checklist.md           UI 与交互检查清单
   delivery-checklist.md     交付前检查清单
   security-checklist.md     安全加固清单（8 节 60+ 条）
+  env-matrix.md             环境矩阵（11 技术维度 + 10 类使用者场景，含 P0/P1/P2 与声明块）
   lessons-learned.md        经验库（每条含失效边界）
   iteration-charter-50.md   长期迭代章程 50 条落地表
   project-patterns.md       项目形态识别与对应策略
@@ -106,7 +108,8 @@ node scripts/security-check.mjs https://example.com --allow-host example.com
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-它会从 GitHub 拉取最新 main，只覆盖 SKILL.md / CHANGELOG.md / eferences / scripts，**保留本地 _state（巡检指针）与 _archive（历史备份）**，覆盖前自动备份旧版 SKILL.md，最后跑一遍自检。指定目录用 -Target "<路径>"。
+它会从 GitHub 拉取最新 main，只覆盖 SKILL.md / CHANGELOG.md / 
+eferences / scripts，**保留本地 _state（巡检指针）与 _archive（历史备份）**，覆盖前自动备份旧版 SKILL.md，最后跑一遍自检。指定目录用 -Target "<路径>"。
 
 **手动安装**：把本目录放进 Agent 的 skills 目录，例如：
 
