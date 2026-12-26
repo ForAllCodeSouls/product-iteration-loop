@@ -60,7 +60,15 @@ node scripts/security-check.mjs https://example.com --allow-host example.com
 
 ## 安装
 
-把本目录放进 Agent 的 skills 目录，例如：
+**Windows 一键安装 / 更新**（推荐，可反复执行）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+它会从 GitHub 拉取最新 main，只覆盖 SKILL.md / CHANGELOG.md / eferences / scripts，**保留本地 _state（巡检指针）与 _archive（历史备份）**，覆盖前自动备份旧版 SKILL.md，最后跑一遍自检。指定目录用 -Target "<路径>"。
+
+**手动安装**：把本目录放进 Agent 的 skills 目录，例如：
 
 - Windows：`%LOCALAPPDATA%\Doubao\User Data\Default\.doubao\agent_mode\workspace\.user_skills\`
 - Linux / macOS：`~/.doubao/agent_mode/workspace/.user_skills/`
