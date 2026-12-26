@@ -2,6 +2,28 @@
 
 版本号规则：`PATCH` 措辞/示例/命令修正；`MINOR` 新增可复用章节、模板、清单或默认流程（不改授权边界）；`MAJOR` 重构工作流、改变安全/授权/交付门禁或适用范围。
 
+## 1.12.0 — 2026-12-27
+
+**类型**：MINOR（新增跨模型建议回流机制：新参考文件 ×2 + 新脚本 ×1 + 正文入口）
+
+**触发需求（用户原话）**
+> 增加在别的大模型使用的时候，进行发现有可以迭代的技能，把对应文本发给我，我再发给你升级，当别的大模型再次使用新版本，发现这个没被加上，则再次提醒我，并把对应的描述给我，让我发给你升级
+
+**做了什么**
+- 新增 `references/cross-model-feedback.md`：定义三方分工（使用方模型 / 用户 / 维护者）、`PIL-SUGGESTION` 建议块（`target` / `must` / `change` 必填）、`PIL-REMIND` 提醒块、核验算法（按文件+章节搜判定串）、维护者回填步骤、5 条禁止事项。
+- 新增 `references/pending-suggestions.md`：**唯一**未落实台账，`S-xxxx` 条目含来源 / 目标 / 判定串 / 状态 / 落实版本。首批登记 4 条：S-0001（本机制，已 `done` v1.12.0）作为自举示例；S-0002~0004 是历史遗留未表态项（额度档位、开工路由压成三形态、巡检轮每轮 1 条），状态 `pending`，逼迫后续要么落地要么 `reject` 带理由。
+- 新增 `scripts/suggest-track.mjs`（零依赖，Node ≥ 18）：`--list / --check / --add / --done / --reject`，`--check` 有未落地返回退出码 10（与 `check-update.mjs --strict` 同一约定），24h 提醒去重写在 `_state/suggest-nag.json`。
+- `SKILL.md` 新增「跨模型建议回流」节（四步：提 → 转 → 落 → 核 + 三条硬规矩），第 0 步自检加 `suggest-track.mjs --check` 一行，文件分工表加三行；审计脚本 `needQ` 清单同步加 `suggest-track.mjs`（否则 scripts 计数恒为 6/6 掩盖缺件）。
+
+**实测修掉的一个真缺陷**
+- 台账状态有**两个来源**：标题行 `### S-0005 · pending` 与字段行 `- 状态：done`。`--done` 只改了字段行，`--list` 却读标题行 → 标了 done 仍显示 pending。修法：解析时字段行优先；`--done` / `--reject` 同时重写标题行状态词。已用 S-0004/S-0005 实测「done → rejected → 还原」全链路通过，测试条目已清理。
+
+**预算**
+- `SKILL.md` 31,576 → 33,035 字符（预算 40,000，余量 7.0k）；refs 10 → 12；脚本 6 → 7。
+
+**回滚**
+- 删 `references/cross-model-feedback.md`、`references/pending-suggestions.md`、`scripts/suggest-track.mjs`，移除 SKILL.md 新节与第 0 步那一行、文件分工表三行、审计 `needQ` 新增项，版本行改回 1.11.0。
+
 ## 1.11.0 — 2026-12-27
 
 **类型**：MINOR（新增环境矩阵参考文件与正文入口，不改任何既有门禁判定）

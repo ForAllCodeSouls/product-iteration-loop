@@ -1,6 +1,6 @@
 # product-iteration-loop
 
-> v1.11.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
+> v1.12.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
 
 一个交给 AI Agent 用的「多端产品持续迭代」Skill：把「改代码 → 验证 → 交付 → 沉淀」固化成可执行的门禁流程，而不是靠临场发挥。
 
@@ -14,10 +14,12 @@
   - `scripts/audit-skill.*` — 技能自检（字数预算 / 引用完整性 / 经验索引一致性）
   - `scripts/check-update.mjs` — 版本新鲜度（本地 vs GitHub 上游；连不上就跳过，不报错）
   - `scripts/bind-project.mjs` — 项目绑定（`.pil-state.json` + `AGENTS.md` 托管区块，用过一次就一直用）
+- `scripts/suggest-track.mjs` — 跨模型建议台账（别的模型提的建议到底进没进正文，`--check` 说话）
   - `scripts/viewport-check.mjs` — 多视口访问测试（电脑 / 平板 / 手机，走 CDP 真截图）
   - `scripts/security-check.mjs` — 暴露面体检（敏感路径 / 堆栈泄露 / SPA 兜底指纹）
 - **只在自己机器上验过**：环境矩阵把 OS / 运行时版本 / 浏览器内核 / 视口 / 弱网 / 编码时区 / 权限 / 无障碍逐维列出，P0 不漏，未验必须写明。
 - **没人提问就停摆**：`references/iteration-charter-50.md` + 巡检轮指针，每次 3 条顺延推进。
+- **别的模型提的好建议说完就散**：`PIL-SUGGESTION` 建议块 + `references/pending-suggestions.md` 台账 + `suggest-track.mjs --check`，没落地的会被再次提醒，不会因为换了模型就丢。
 
 ## 效果图（真实截图，非 AI 生成）
 
@@ -54,6 +56,8 @@ references/
   delivery-checklist.md     交付前检查清单
   security-checklist.md     安全加固清单（8 节 60+ 条）
   env-matrix.md             环境矩阵（11 技术维度 + 10 类使用者场景，含 P0/P1/P2 与声明块）
+  cross-model-feedback.md   跨模型建议回流（PIL-SUGGESTION / PIL-REMIND / 核验算法）
+  pending-suggestions.md   未落实建议台账（唯一清单，S-xxxx）
   lessons-learned.md        经验库（每条含失效边界）
   iteration-charter-50.md   长期迭代章程 50 条落地表
   project-patterns.md       项目形态识别与对应策略
@@ -64,6 +68,7 @@ scripts/
   audit-skill.sh / .ps1     自检（Linux / Windows）
   check-update.mjs          版本新鲜度检查（四态，24h 缓存，不可达即跳过）
   bind-project.mjs          项目绑定 / 绑定探测（--check），让技能跨会话不被忘
+suggest-track.mjs         跨模型建议台账（--check 有未落地退出 10，--add/--done/--reject 回填）
   viewport-check.mjs        多视口检查（Node >= 21，零依赖，CDP）
   security-check.mjs        安全体检（Node >= 21，零依赖）
   vp-fixtures/              三态夹具（不安全 / 加固 / SPA 兜底）
@@ -84,6 +89,9 @@ node scripts/check-update.mjs --json     # 交给其它脚本消费
 # 项目绑定：跑一次，之后任何会话进入该项目都不会漏掉本技能
 node scripts/bind-project.mjs           # 绑定当前目录（写 .pil-state.json + AGENTS.md 托管区块）
 node scripts/bind-project.mjs --check   # 只读探测：已绑定退出 0，未绑定退出 1
+
+node scripts/suggest-track.mjs --check  # 有没有跨模型建议还没落地（有则退出 10）
+node scripts/suggest-track.mjs --list   # 看台账全部条目
 
 # 多视口检查（先起本地服务）
 node scripts/viewport-check.mjs http://127.0.0.1:8080 --out ./vp-report

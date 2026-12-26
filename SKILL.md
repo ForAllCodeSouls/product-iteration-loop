@@ -21,11 +21,13 @@ description: 面向网页、小程序、Android/iOS、Windows/macOS/Linux 客户
 bash scripts/audit-skill.sh --quick                                        # Linux / macOS / 云主机
 node scripts/check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
 node scripts/bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
+node scripts/suggest-track.mjs --check                                     # 未落实的跨模型建议（有则本轮提醒一次）
 ```
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Windows
 node scripts\check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
 node scripts\bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
+node scripts\suggest-track.mjs --check                                     # 未落实的跨模型建议（有则本轮提醒一次）
 ```
 
 输出形如 `[OK] vX.Y.Z | <字符数> chars | refs a/a | lessons b/b | scripts c/c`（真实数字来自本次输出，不要照抄本示例），按三种情况处理：
@@ -93,6 +95,9 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | `references/iteration-charter-50.md` | 长期迭代章程 50 条的落地索引（每条：落点 + 首个动作 + 交付物）、11 条缺口收敛做法、巡检轮规则 | 无人提问时主动推进；接「长期打磨」类需求时 |
 | `references/security-checklist.md` | 网页安全加固清单：响应头、防批量扫描与枚举、认证与会话、限速反爬、输入输出与上传、暴露面与监控，每条带验法 | 任何上线/改接口/改后台的批次 |
 | `references/env-matrix.md` | 环境矩阵：11 个技术维度（OS / 运行时版本 / 浏览器内核 / 视口 / 网络 / 反代部署 / 编码时区 / 输入 / 权限会话 / 无障碍 / 资源）+ 10 类使用者场景，每格带炸点与验法；P0/P1/P2 分层与交付声明块模板 | 开工定覆盖范围、改样式或改部署、发版前 |
+| `references/cross-model-feedback.md` | 跨模型建议回流：`PIL-SUGGESTION` 块字段、`PIL-REMIND` 提醒块、三方分工、核验算法、维护者回填步骤 | 别的大模型提建议时；本轮要核验或落实建议时 |
+| `references/pending-suggestions.md` | 未落实建议台账（唯一清单）：`S-xxxx` 条目、状态、判定串、落实版本 | 每次调用附带核验；收到建议或落实后回填 |
+| `scripts/suggest-track.mjs` | 台账工具：`--list / --check / --add / --done / --reject`；有未落地退出 10 | 第 0 步附带；收到或落实建议时 |
 | `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算、悬空引用、经验索引一致、未决标记等 | 改完本技能后 |
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
@@ -103,9 +108,9 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | `_state/charter-cursor.json` | 巡检轮指针（上次检查到 50 条章程的第几条） | 巡检轮自动读写 |
 | `_state/update-check.json` | 版本检查缓存（上次联网结果与时间，24h 有效） | `check-update.mjs` 自动读写 |
 
-正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 31.6k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
+正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 33k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
 
-当前版本：1.11.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.12.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -542,6 +547,23 @@ node scripts/viewport-check.mjs <url> --out vp-report --light-only
 - 测试按成本分层：格式化、校验、状态机、分页、权限和迁移逻辑用快速单测；接口、SQLite/数据库、鉴权和外部依赖用集成测试或契约测试；真机、平台审核、安装升级、弱网和推送只做少量关键路径。测试失败时先修真实问题，不通过删断言、跳过用例或放宽断言制造绿色。
 - 对外部依赖、第三方接口和不可控设备，优先用固定 mock、录制响应或契约样例；mock 必须标注与真实接口的差异，不能把 mock 通过等同于线上/真机通过。
 - 发布前核对版本号、构建时间、commit、资源指纹、接口兼容、迁移状态、健康检查、产物校验和、签名/权限和回滚包；灰度或分批发布时保留停止条件、旧版本入口和回滚命令。
+
+## 跨模型建议回流：别的模型提、用户转给维护者、下次核验是否真落地
+
+本技能会被别的大模型（ChatGPT / Claude / Gemini …）读走使用。它们改不了本体，却最容易发现缺口——所以设一条固定回流通道，别让好建议说完就散。
+
+1. **提**：使用方模型发现缺口时，输出标准 `PIL-SUGGESTION` 块（`target` / `must` / `change` 必填，`change` 必须是可直接粘贴的成稿，`must` 是落地后正文里会出现的 3-6 段短串），并附一句「把这段整段发给维护者即可升级」。
+2. **转**：用户整段转给维护者。
+3. **落**：维护者 `node scripts/suggest-track.mjs --add --from-file sug.txt` 登记得到 `S-xxxx`，评估后要么改正文并 `--done S-xxxx --version x.y.z`，要么 `--reject --why "..."`——**不许静默丢弃**。
+4. **核**：任何模型下次使用前跑 `node scripts/suggest-track.mjs --check`：正文（按 `target` 的文件+章节）里搜不到判定串就返回退出码 10 并打印 `PIL-REMIND` 块，让用户把该条再发一次；全部落地返回 0。
+
+三条硬规矩：
+
+- 台账 `references/pending-suggestions.md` 是**唯一**未落实清单，别在 CHANGELOG / README 再抄一份；`done` 的条目保留，作核验与追溯依据。
+- 同一会话最多提醒一次（脚本按 24h 去重），用户说「已知」就停，不要每轮刷屏。
+- 判定串要短且唯一；**禁止**为了让 `--check` 变绿去改判定串迁就正文——那等于把用户当初要的东西悄悄换掉。
+
+字段定义、建议块与提醒块模板、维护者操作步骤见 `references/cross-model-feedback.md`；台账本体见 `references/pending-suggestions.md`。
 
 ## Skill 自我迭代机制
 
