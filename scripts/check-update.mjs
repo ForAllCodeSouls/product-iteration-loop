@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+/**
+ * 版本新鲜度检查（零依赖，Node >= 21）
+ *
+ * 用法：
+ *   node scripts/check-update.mjs [选项]
+ * 选项：
+ *   --repo <owner/name>  上游仓库，默认 ForAllCodeSouls/product-iteration-loop
+ *   --force              忽略本地缓存，强制联网
+ *   --timeout <ms>       单源超时，默认 4000
+ *   --json               输出结构化 JSON（便于其它脚本消费）
+ *   --quiet              只在「有新版本」时输出
+ *   --strict             有新版时退出码 10，其余 0
+ *
+ * 设计约定：
+ *   1. 先试 GitHub（raw → api 两个源），失败不重试、不刷屏、不阻塞，直接 UNKNOWN。
+ *   2. 结果缓存 24h 到 `_state/update-check.json`，避免每轮迭代都联网。
+ *   3. 退出码恒为 0（除 --strict 且有新版），网络问题绝不影响门禁。
+ *
+ * 状态值：NEWER（远端更新）/ UP_TO_DATE / LOCAL_AHEAD（本地超前，开发中）/ UNKNOWN（不可达）
+ */
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = dirname(HERE);
+const SKILL = join(ROOT, 'SKILL.md');
+const STATE_DIR = join(ROOT, '_state');
+const CACHE = join(STATE_DIR, 'update-check.json');
+const TTL_MS = 24 * 60 * 60 * 1000;
+
+const argv = process.argv.slice(2);
+const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
+const flag = (k) => argv.includes('--' + k);
+const repo = opt('repo', 'ForAllCodeSouls/product-iteration-loop');
+const timeout = Number(opt('timeout', 4000));
+const asJson = flag('json');
+const quiet = flag('quiet');
+
+const VRE = /当前版本[：:]\s*(\d+\.\d+\.\d+)/;
+const readVersion = (text) => { const m = text.match(VRE); return m ? m[1] : null; };
+const cmp = (a, b) => {
+  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+  return 0;
+};
+
+if (!existsSync(SKILL)) {
+  console.error('[CHECK] 找不到 SKILL.md，跳过版本检查');
+  process.exit(0);
+}
+const local = readVersion(readFileSync(SKILL, 'utf8'));
+if (!local) {
+  console.error('[CHECK] SKILL.md 里没有「当前版本：x.y.z」，跳过');
+  process.exit(0);
+}
+
+// ---------- 缓存 ----------
+function loadCache() {
+  try {
+    const c = JSON.parse(readFileSync(CACHE, 'utf8'));
+    if (c && c.latest && c.checkedAt && Date.now() - Date.parse(c.checkedAt) < TTL_MS) return c;
+  } catch { /* 无缓存或损坏，忽略 */ }
+  return null;
+}
+function saveCache(o) {
+  try { mkdirSync(STATE_DIR, { recursive: true }); writeFileSync(CACHE, JSON.stringify(o, null, 2)); } catch { /* 只读目录不致命 */ }
+}
+
+async function fetchText(url) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeout);
+  try {
+    const res = await fetch(url, {
+      signal: ac.signal,
+      headers: { 'User-Agent': 'product-iteration-loop/check-update', Accept: 'text/plain, application/vnd.github+json' },
+      redirect: 'follow',
+    });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+async function fetchRemote() {
+  // 源 1：raw 直出（不限速、最小）
+  const raw = await fetchText(`https://raw.githubusercontent.com/${repo}/main/SKILL.md`);
+  if (raw) { const v = readVersion(raw); if (v) return { version: v, source: 'raw' }; }
+  // 源 2：api contents（raw 被墙时的退路）
+  const json = await fetchText(`https://api.github.com/repos/${repo}/contents/SKILL.md?ref=main`);
+  if (json) {
+    try {
+      const j = JSON.parse(json);
+      if (j && j.content) {
+        const v = readVersion(Buffer.from(j.content, 'base64').toString('utf8'));
+        if (v) return { version: v, source: 'api' };
+      }
+    } catch { /* 非 JSON 视为失败 */ }
+  }
+  return null;
+}
+
+const cached = flag('force') ? null : loadCache();
+let remote = null, fromCache = false;
+if (cached) { remote = { version: cached.latest, source: cached.source || 'cache' }; fromCache = true; }
+else remote = await fetchRemote();
+
+let status, latest = null;
+if (remote) {
+  latest = remote.version;
+  const d = cmp(latest, local);
+  status = d > 0 ? 'NEWER' : d === 0 ? 'UP_TO_DATE' : 'LOCAL_AHEAD';
+  if (!fromCache) saveCache({ checkedAt: new Date().toISOString(), latest, source: remote.source, local });
+} else {
+  status = 'UNKNOWN';
+}
+
+const result = { local, latest, status, source: remote ? remote.source : null, cached: fromCache, repo, at: new Date().toISOString() };
+
+if (asJson) {
+  console.log(JSON.stringify(result, null, 2));
+} else if (!(quiet && status !== 'NEWER')) {
+  const head = `[CHECK] local v${local} | remote ${latest ? 'v' + latest : 'n/a'}${fromCache ? '（缓存）' : ''} | ${status}`;
+  console.log(head);
+  if (status === 'NEWER') {
+    console.log(`[NEXT]  远端有 v${latest}，更新：powershell -ExecutionPolicy Bypass -File .\\update.ps1（仅安装用 install.ps1）`);
+  } else if (status === 'UNKNOWN') {
+    console.log('[NEXT]  GitHub 不可达，本次跳过；不影响任何门禁，下轮或 24h 后自动重试');
+  } else if (status === 'LOCAL_AHEAD') {
+    console.log('[NEXT]  本地比远端新，说明有未发布改动，发布前先确认 CHANGELOG');
+  }
+}
+
+process.exit(flag('strict') && status === 'NEWER' ? 10 : 0);

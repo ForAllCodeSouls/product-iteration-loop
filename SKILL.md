@@ -19,12 +19,14 @@ description: 面向网页、小程序、Android/iOS、Windows/macOS/Linux 客户
 
 ```bash
 bash scripts/audit-skill.sh --quick                                        # Linux / macOS / 云主机
+node scripts/check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
 ```
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Windows
+node scripts\check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
 ```
 
-输出形如 `[OK] v1.8.1 | 28213 chars | refs 9/9 | lessons 23/23 | scripts 4/4`，按三种情况处理：
+输出形如 `[OK] v1.9.0 | 29143 chars | refs 9/9 | lessons 23/23 | scripts 5/5`，按三种情况处理：
 
 | 输出 | 含义 | 动作 |
 |---|---|---|
@@ -33,6 +35,17 @@ powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Win
 | `[FAIL]` | 缺 references / 缺脚本 / 经验索引不一致 / 超预算 / 找不到版本行 | 先补齐再执行。跨环境副本不完整时按 `references/skill-evolution.md` 的同步流程处理；**不允许**凭记忆补全规则，也不允许跳过缺件继续 |
 
 自检记录写在 `_state/last-call.json`（运行时状态，可随时删除；删后下次按首次处理并重新登记基线）。完整审计（章节体积、未决标记、强制词频）只在**改完本技能之后**跑，即不带 `--quick` 的默认模式。
+
+**版本新鲜度（`check-update.mjs`，可选、不阻塞）**：先读本地 `当前版本：`，再试 `raw.githubusercontent.com` → `api.github.com` 取远端 `SKILL.md` 的版本行，结果缓存 `_state/update-check.json` 24 小时（`--force` 强制联网）。
+
+| 状态 | 含义 | 动作 |
+|---|---|---|
+| `UP_TO_DATE` | 本地与远端同版本 | 无动作，不必在交付里提 |
+| `NEWER` | 远端有新版本 | 交付里提一句并给出 `update.ps1`（或 `install.ps1`）命令，**不擅自升级**；用户没要求就本轮照旧执行 |
+| `LOCAL_AHEAD` | 本地比远端新 | 说明存在未发布改动，提醒先补 `CHANGELOG.md` 再发布 |
+| `UNKNOWN` | GitHub 不可达（离线 / 被墙 / 仓库改名） | 直接跳过：不重试、不报错、不影响任何门禁；24 小时后或下轮自动重试 |
+
+无 Node 时整步跳过，其余门禁不受影响；网络问题绝不改变任何「必须先通过」的判定。
 
 ## 本技能的文件分工
 
@@ -53,13 +66,15 @@ powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Win
 | `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算、悬空引用、经验索引一致、未决标记等 | 改完本技能后 |
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
+| `scripts/check-update.mjs` | 版本新鲜度检查：本地版本 vs GitHub 上游版本，四态（UP_TO_DATE / NEWER / LOCAL_AHEAD / UNKNOWN），24h 缓存，不可达即跳过 | 每次调用（第 0 步附带） |
 | `CHANGELOG.md` | 本技能自身的版本变更、原因、影响范围、回滚方式 | 修改本技能前后 |
 | `_state/last-call.json` | 自检基线（上次核对的版本与字数），用于版本漂移提示 | 自动读写，无需人工维护 |
 | `_state/charter-cursor.json` | 巡检轮指针（上次检查到 50 条章程的第几条） | 巡检轮自动读写 |
+| `_state/update-check.json` | 版本检查缓存（上次联网结果与时间，24h 有效） | `check-update.mjs` 自动读写 |
 
-正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 28.2k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
+正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 29.1k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
 
-当前版本：1.8.1（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.9.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 

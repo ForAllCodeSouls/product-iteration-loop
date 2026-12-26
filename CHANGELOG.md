@@ -2,6 +2,33 @@
 
 版本号规则：`PATCH` 措辞/示例/命令修正；`MINOR` 新增可复用章节、模板、清单或默认流程（不改授权边界）；`MAJOR` 重构工作流、改变安全/授权/交付门禁或适用范围。
 
+## 1.9.0 — 2026-12-27
+
+**类型**：MINOR（新增可复用脚本与第 0 步附带检查，不改授权边界与任何既有门禁判定）
+
+**触发问题**
+- 用户要求：「给这个技能增加检测是否为最新的，先尝试去 GitHub 检测，访问不了就算了」。
+- 现实约束：本机 `github.com:443` 时通时不通（本轮 `git push` 就两次失败），所以检查能力必须自带降级，网络失败不能变成流程失败。
+
+**新增**
+- `scripts/check-update.mjs`（零依赖，Node ≥ 21）：
+  - 读本地 `SKILL.md` 的 `当前版本：x.y.z`；
+  - 远端取 `raw.githubusercontent.com/<repo>/main/SKILL.md`，失败再退 `api.github.com/repos/<repo>/contents/SKILL.md`，单源超时默认 4s；
+  - 四态输出：`UP_TO_DATE` / `NEWER` / `LOCAL_AHEAD`（本地超前，开发中）/ `UNKNOWN`（不可达）；
+  - 结果缓存 `_state/update-check.json` 24h，`--force` 强制联网；`--json` 结构化输出；`--quiet` 只在有新版时说话；`--strict` 有新版返回 10，其余一律 0。
+- `SKILL.md` 第 0 步：自检代码块加 `node scripts/check-update.mjs`，并新增「版本新鲜度」四态处理表（`NEWER` 只提示给命令、**不擅自升级**；`UNKNOWN` 不重试不报错不影响门禁）。
+- 文件分工表补 `scripts/check-update.mjs` 与 `_state/update-check.json` 两行；README 补脚本说明、目录树、三条示例命令。
+
+**验证（Windows，node v22.23.2）**
+- 正常联网：`[CHECK] local v1.8.1 | remote v1.8.1 | UP_TO_DATE`（source=raw，说明 raw 通道可用，不必依赖 api）。
+- 模拟不可达（`--repo` 指向不存在仓库 + 3s 超时）：`[CHECK] local v1.8.1 | remote n/a | UNKNOWN`，退出码 0，**不抛异常、不写脏缓存**。
+- `--json` 输出 `{local, latest, status, source, cached, repo, at}`。
+- 缓存命中：第二次不带 `--force` 显示「（缓存）」，未再联网。
+- 完整审计通过：`[OK] v1.9.0 | 29143 chars | refs 9/9 | lessons 23/23`；体积自述同步为「当前约 29.1k 字符」（预算 40000）。
+
+**回滚**
+- 删 `scripts/check-update.mjs`、把第 0 步新增命令与四态表移除、`SKILL.md` 版本行改回 1.8.1 即可。其余脚本与门禁零改动，回滚无副作用。
+
 ## 1.8.1 — 2026-12-27
 
 **类型**：PATCH（只加真实截图与 README 说明，不改工作流与门禁）
