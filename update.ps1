@@ -18,7 +18,10 @@ param(
   [switch]$SkipAudit
 )
 
-$ErrorActionPreference = "Stop"
+# NOTE: keep "Continue" here. git writes progress/warnings to stderr, and under
+# "Stop" PS 5.1 turns those into NativeCommandError and aborts the script.
+# Every external command below is checked via $LASTEXITCODE and throws explicitly.
+$ErrorActionPreference = "Continue"
 $ProgressPreference    = "SilentlyContinue"
 $RepoDir = $PSScriptRoot
 
