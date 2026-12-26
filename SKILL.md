@@ -1,6 +1,6 @@
 ---
 name: product-iteration-loop
-description: 面向网页、小程序、Android/iOS、Windows/macOS/Linux 客户端、设备端工具、管理后台、服务端和前后端一体产品的持续迭代技能。用于自主修 bug、设计与打磨多端 UI、完善交互和适配、补充测试、构建打包、真机/模拟器/部署验收、版本发布、文档同步、交付复盘和 Skill 自进化。当用户要求持续打磨产品、按固定门禁完成“改代码—验证—交付—沉淀”闭环，或希望 Agent 在多端、多仓库、定时任务和无人值守场景下稳定推进时使用。不用于未经确认的生产数据删除、强制推送、真实支付、敏感系统变更或高风险基础设施操作。
+description: 面向网页、小程序、Android/iOS、Windows/macOS/Linux 客户端、设备端工具、管理后台、服务端和前后端一体产品的持续迭代技能。用于自主修 bug、设计与打磨多端 UI、完善交互和适配、补充测试、构建打包、真机/模拟器/部署验收、版本发布、文档同步、交付复盘和 Skill 自进化。当用户要求持续打磨产品、按固定门禁完成“改代码—验证—交付—沉淀”闭环，或希望 Agent 在多端、多仓库、定时任务和无人值守场景下稳定推进时使用。**同一项目一旦用过本技能（项目根有 `.pil-state.json`），后续轮次与后续会话必须继续按本技能执行，不得跳回裸聊式改代码**；「继续」「下一步」「接着改」「再优化」「这个项目」「老项目」「面板又出问题了」「帮我上线」「再发一版」「验收一下」这类续接式说法同样适用。不用于未经确认的生产数据删除、强制推送、真实支付、敏感系统变更或高风险基础设施操作。
 ---
 
 # 产品持续迭代闭环
@@ -20,13 +20,15 @@ description: 面向网页、小程序、Android/iOS、Windows/macOS/Linux 客户
 ```bash
 bash scripts/audit-skill.sh --quick                                        # Linux / macOS / 云主机
 node scripts/check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
+node scripts/bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
 ```
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Windows
 node scripts\check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
+node scripts\bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
 ```
 
-输出形如 `[OK] v1.9.0 | 29179 chars | refs 9/9 | lessons 23/23 | scripts 5/5`，按三种情况处理：
+输出形如 `[OK] v1.10.0 | 30525 chars | refs 9/9 | lessons 23/23 | scripts 6/6`，按三种情况处理：
 
 | 输出 | 含义 | 动作 |
 |---|---|---|
@@ -46,6 +48,33 @@ node scripts\check-update.mjs                                              # 版
 | `UNKNOWN` | GitHub 不可达（离线 / 被墙 / 仓库改名） | 直接跳过：不重试、不报错、不影响任何门禁；24 小时后或下轮自动重试 |
 
 无 Node 时整步跳过，其余门禁不受影响；网络问题绝不改变任何「必须先通过」的判定。
+
+## 项目绑定：用过一次，就一直用
+
+技能的最大失效方式不是规则写错，而是**下一次会话根本没被想起来**。所以「这个项目在用本技能」必须落成项目里的持久事实，而不是靠模型记忆。
+
+**绑定（每个项目做一次）**：
+
+```bash
+node scripts/bind-project.mjs                # 默认绑定当前目录
+node scripts/bind-project.mjs --dir <项目根>  # 指定目录
+```
+
+它做两件幂等的事：写 `<项目根>/.pil-state.json`（机器读：技能版本、绑定时间、根路径），并在 `AGENTS.md` 插入一段用 `<!-- product-iteration-loop:begin/end -->` 包住的托管区块（人读，也供任何 Agent 进项目时第一眼看到）。重复执行只更新区块，不会重复追加；`--force` 强制刷新说明文案。
+
+**每轮探测（第 0 步附带，一行就够）**：
+
+```bash
+node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 1
+```
+
+| 探测结果 | 动作 |
+|---|---|
+| `[BIND] bound`（当前目录或其上 4 层有 `.pil-state.json`） | **本轮必须走本技能全流程**，交付末尾加一行 `[BIND] 本项目已绑定 product-iteration-loop vX.Y.Z`，让用户看得见没跑偏 |
+| `[BIND] unbound`，且用户在做迭代/验收/发版类工作 | 先问一句再绑（会改动用户仓库，属可逆但可见的变更）；同意后跑上面那条命令，然后继续 |
+| `[BIND] unbound`，且只是一次性问答 | 不绑，也不提，避免打扰 |
+
+**三条硬规矩**：绑定后不许降级为裸聊式改代码；绑定信息只看文件不看记忆；绑定是「继续用技能」的凭据，**不等于**获得任何新授权——删数据、强推、动线上仍要另行确认。
 
 ## 本技能的文件分工
 
@@ -67,14 +96,15 @@ node scripts\check-update.mjs                                              # 版
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
 | `scripts/check-update.mjs` | 版本新鲜度检查：本地版本 vs GitHub 上游版本，四态（UP_TO_DATE / NEWER / LOCAL_AHEAD / UNKNOWN），24h 缓存，不可达即跳过 | 每次调用（第 0 步附带） |
+| `scripts/bind-project.mjs` | 项目绑定：写 `.pil-state.json` + `AGENTS.md` 托管区块，让「这个项目在用本技能」跨会话不丢；`--check` 只读探测 | 每个项目绑一次；之后每轮 `--check` |
 | `CHANGELOG.md` | 本技能自身的版本变更、原因、影响范围、回滚方式 | 修改本技能前后 |
 | `_state/last-call.json` | 自检基线（上次核对的版本与字数），用于版本漂移提示 | 自动读写，无需人工维护 |
 | `_state/charter-cursor.json` | 巡检轮指针（上次检查到 50 条章程的第几条） | 巡检轮自动读写 |
 | `_state/update-check.json` | 版本检查缓存（上次联网结果与时间，24h 有效） | `check-update.mjs` 自动读写 |
 
-正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 29.2k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
+正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 30.5k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
 
-当前版本：1.9.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.10.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 

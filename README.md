@@ -1,6 +1,6 @@
 # product-iteration-loop
 
-> v1.9.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
+> v1.10.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
 
 一个交给 AI Agent 用的「多端产品持续迭代」Skill：把「改代码 → 验证 → 交付 → 沉淀」固化成可执行的门禁流程，而不是靠临场发挥。
 
@@ -13,6 +13,7 @@
 - **声称验证其实没验证**：零依赖脚本做真门禁。
   - `scripts/audit-skill.*` — 技能自检（字数预算 / 引用完整性 / 经验索引一致性）
   - `scripts/check-update.mjs` — 版本新鲜度（本地 vs GitHub 上游；连不上就跳过，不报错）
+  - `scripts/bind-project.mjs` — 项目绑定（`.pil-state.json` + `AGENTS.md` 托管区块，用过一次就一直用）
   - `scripts/viewport-check.mjs` — 多视口访问测试（电脑 / 平板 / 手机，走 CDP 真截图）
   - `scripts/security-check.mjs` — 暴露面体检（敏感路径 / 堆栈泄露 / SPA 兜底指纹）
 - **没人提问就停摆**：`references/iteration-charter-50.md` + 巡检轮指针，每次 3 条顺延推进。
@@ -60,6 +61,7 @@ references/
 scripts/
   audit-skill.sh / .ps1     自检（Linux / Windows）
   check-update.mjs          版本新鲜度检查（四态，24h 缓存，不可达即跳过）
+  bind-project.mjs          项目绑定 / 绑定探测（--check），让技能跨会话不被忘
   viewport-check.mjs        多视口检查（Node >= 21，零依赖，CDP）
   security-check.mjs        安全体检（Node >= 21，零依赖）
   vp-fixtures/              三态夹具（不安全 / 加固 / SPA 兜底）
@@ -76,6 +78,10 @@ powershell -File scripts/audit-skill.ps1 -Quick
 node scripts/check-update.mjs            # 有缓存时 24h 内直接命中
 node scripts/check-update.mjs --force    # 强制联网
 node scripts/check-update.mjs --json     # 交给其它脚本消费
+
+# 项目绑定：跑一次，之后任何会话进入该项目都不会漏掉本技能
+node scripts/bind-project.mjs           # 绑定当前目录（写 .pil-state.json + AGENTS.md 托管区块）
+node scripts/bind-project.mjs --check   # 只读探测：已绑定退出 0，未绑定退出 1
 
 # 多视口检查（先起本地服务）
 node scripts/viewport-check.mjs http://127.0.0.1:8080 --out ./vp-report
