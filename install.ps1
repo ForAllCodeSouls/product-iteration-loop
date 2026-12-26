@@ -24,7 +24,8 @@ function Say($m, $c = "Gray") { Write-Host $m -ForegroundColor $c }
 function Get-SkillVersion([string]$path) {
   if (-not (Test-Path -LiteralPath $path)) { return "" }
   $txt = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
-  $m = [regex]::Match($txt, '(\d+\.\d+\.\d+)')
+  $m = [regex]::Match($txt, '\u5f53\u524d\u7248\u672c[:\uff1a]\s*v?(\d+\.\d+\.\d+)')
+  if (-not $m.Success) { $m = [regex]::Match($txt, '(\d+\.\d+\.\d+)') }
   if ($m.Success) { return $m.Groups[1].Value }
   return ""
 }
@@ -33,13 +34,22 @@ Say "==> source: https://github.com/$User/$Repo ($Branch)" "Cyan"
 Say "==> target: $Target"
 
 # 1) download zip (public repo -> codeload, no token needed)
+#    NOTE: codeload refs/heads/<branch> is CDN-cached and may still serve the old zip
+#    for minutes after a push (observed: pushed v1.11.0, install fetched 1.10.0).
+#    Resolve the latest commit sha via api and download by sha; fall back to branch.
 $tmp = Join-Path $env:TEMP ("pil-install-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $zip = Join-Path $tmp "src.zip"
-$url = "https://codeload.github.com/$User/$Repo/zip/refs/heads/$Branch"
+$rev = $Branch
+try {
+  $apiUrl = "https://api.github.com/repos/$User/$Repo/commits/$Branch"
+  $sha = (Invoke-RestMethod -Uri $apiUrl -Headers @{ 'User-Agent' = 'pil-install' } -TimeoutSec 20).sha
+  if ($sha -match '^[0-9a-f]{40}$') { $rev = $sha }
+} catch { $rev = $Branch }
+$url = "https://codeload.github.com/$User/$Repo/zip/$rev"
 try {
   Invoke-WebRequest -Uri $url -OutFile $zip -TimeoutSec 90 -UseBasicParsing
-  Say ("    downloaded " + [math]::Round((Get-Item $zip).Length / 1024, 1) + " KB") "Green"
+  Say ("    downloaded " + [math]::Round((Get-Item $zip).Length / 1024, 1) + " KB (rev " + $rev.Substring(0, [Math]::Min(7, $rev.Length)) + ")") "Green"
 } catch {
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
   throw ("download failed: " + $_.Exception.Message + " (check network / repo name / visibility)")

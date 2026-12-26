@@ -28,7 +28,7 @@ node scripts\check-update.mjs                                              # 版
 node scripts\bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
 ```
 
-输出形如 `[OK] v1.10.0 | 30525 chars | refs 10/10 | lessons 23/23 | scripts 6/6`，按三种情况处理：
+输出形如 `[OK] vX.Y.Z | <字符数> chars | refs a/a | lessons b/b | scripts c/c`（真实数字来自本次输出，不要照抄本示例），按三种情况处理：
 
 | 输出 | 含义 | 动作 |
 |---|---|---|

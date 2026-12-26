@@ -29,6 +29,10 @@
 - 引用完整（`references/env-matrix.md` 已存在，无悬空引用）；体积自述同步「当前约 31.6k 字符」（预算 40000，余量 8.4k）。
 - README 补能力条目与目录树；一处重复条目已清理（两处替换都命中导致，属编辑事故，已修）。
 
+**顺手修掉的两个安装链路缺陷（本轮实测暴露，才是真收获）**
+1. `install.ps1` 的 `Get-SkillVersion` 用 `[regex]::Match($txt,'(\d+\.\d+\.\d+)')` 抓**第一处**版本号，而 SKILL.md 正文示例串里带着旧版本号（`[OK] v1.10.0 | 30525 chars …`）——安装脚本永远报 `v1.10.0`，还会误触发「version mismatch」告警。修法：正文示例串改成占位符 `vX.Y.Z | <字符数>`，脚本改为精确匹配「当前版本：」后的语义版本，匹配不到才退回原兜底。
+2. `install.ps1` 用 `codeload/zip/refs/heads/<branch>` 下载，走 CDN 缓存，**刚推完 v1.11.0 仍然下到旧包**（与 v1.9.0 在 `check-update.mjs` 上踩的是同一个坑）。修法：先查 `api.github.com/repos/<o>/<r>/commits/<branch>` 拿最新 sha，用 `codeload/zip/<sha>` 下载（URL 唯一、不命中旧缓存），api 不可达再退回 branch URL，日志打印实际 rev。
+
 **回滚**
 - 删 `references/env-matrix.md`、移除 `SKILL.md` 新章节与文件分工表该行、版本行改回 1.10.0 即可。不影响任何脚本与既有门禁。
 
