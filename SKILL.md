@@ -26,7 +26,7 @@ powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Win
 node scripts\check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
 ```
 
-输出形如 `[OK] v1.9.0 | 29143 chars | refs 9/9 | lessons 23/23 | scripts 5/5`，按三种情况处理：
+输出形如 `[OK] v1.9.0 | 29179 chars | refs 9/9 | lessons 23/23 | scripts 5/5`，按三种情况处理：
 
 | 输出 | 含义 | 动作 |
 |---|---|---|
@@ -36,7 +36,7 @@ node scripts\check-update.mjs                                              # 版
 
 自检记录写在 `_state/last-call.json`（运行时状态，可随时删除；删后下次按首次处理并重新登记基线）。完整审计（章节体积、未决标记、强制词频）只在**改完本技能之后**跑，即不带 `--quick` 的默认模式。
 
-**版本新鲜度（`check-update.mjs`，可选、不阻塞）**：先读本地 `当前版本：`，再试 `raw.githubusercontent.com` → `api.github.com` 取远端 `SKILL.md` 的版本行，结果缓存 `_state/update-check.json` 24 小时（`--force` 强制联网）。
+**版本新鲜度（`check-update.mjs`，可选、不阻塞）**：先读本地 `当前版本：`，再取远端 `SKILL.md` 的版本行——优先 `api.github.com`（实时、无 CDN 缓存），失败退 `raw.githubusercontent.com`（带 cache-buster 兜底），结果缓存 `_state/update-check.json` 24 小时（`--force` 强制联网）。
 
 | 状态 | 含义 | 动作 |
 |---|---|---|
@@ -72,7 +72,7 @@ node scripts\check-update.mjs                                              # 版
 | `_state/charter-cursor.json` | 巡检轮指针（上次检查到 50 条章程的第几条） | 巡检轮自动读写 |
 | `_state/update-check.json` | 版本检查缓存（上次联网结果与时间，24h 有效） | `check-update.mjs` 自动读写 |
 
-正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 29.1k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
+正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 29.2k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
 
 当前版本：1.9.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 

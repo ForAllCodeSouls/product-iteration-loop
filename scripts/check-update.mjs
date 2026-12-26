@@ -13,7 +13,8 @@
  *   --strict             有新版时退出码 10，其余 0
  *
  * 设计约定：
- *   1. 先试 GitHub（raw → api 两个源），失败不重试、不刷屏、不阻塞，直接 UNKNOWN。
+ *   1. 先试 GitHub（api → raw 两个源），失败不重试、不刷屏、不阻塞，直接 UNKNOWN。
+ *      api 实时可信；raw 有 CDN 缓存，只作兜底且必须带 cache-buster。
  *   2. 结果缓存 24h 到 `_state/update-check.json`，避免每轮迭代都联网。
  *   3. 退出码恒为 0（除 --strict 且有新版），网络问题绝不影响门禁。
  *
@@ -83,10 +84,8 @@ async function fetchText(url) {
 }
 
 async function fetchRemote() {
-  // 源 1：raw 直出（不限速、最小）
-  const raw = await fetchText(`https://raw.githubusercontent.com/${repo}/main/SKILL.md`);
-  if (raw) { const v = readVersion(raw); if (v) return { version: v, source: 'raw' }; }
-  // 源 2：api contents（raw 被墙时的退路）
+  // 源 1：api contents —— 实时、无 CDN 缓存，是唯一可信的「远端最新」来源。
+  // 匿名限速 60 次/小时，配合 24h 本地缓存一天最多 1 次，远够用。
   const json = await fetchText(`https://api.github.com/repos/${repo}/contents/SKILL.md?ref=main`);
   if (json) {
     try {
@@ -97,6 +96,10 @@ async function fetchRemote() {
       }
     } catch { /* 非 JSON 视为失败 */ }
   }
+  // 源 2：raw 直出兜底（api 被限速/不可达时）。raw CDN 有分钟级缓存，
+  // 必须带 cache-buster，否则刚发布完还会读到旧版，把「本地超前」误报出来。
+  const raw = await fetchText(`https://raw.githubusercontent.com/${repo}/main/SKILL.md?cb=${Date.now()}`);
+  if (raw) { const v = readVersion(raw); if (v) return { version: v, source: 'raw' }; }
   return null;
 }
 

@@ -13,7 +13,7 @@
 **新增**
 - `scripts/check-update.mjs`（零依赖，Node ≥ 21）：
   - 读本地 `SKILL.md` 的 `当前版本：x.y.z`；
-  - 远端取 `raw.githubusercontent.com/<repo>/main/SKILL.md`，失败再退 `api.github.com/repos/<repo>/contents/SKILL.md`，单源超时默认 4s；
+  - 远端取版本行：优先 `api.github.com/repos/<repo>/contents/SKILL.md`（实时，匿名 60 次/小时，配 24h 缓存一天最多一次），失败退 `raw.githubusercontent.com/<repo>/main/SKILL.md?cb=<ts>`；单源超时默认 4s；
   - 四态输出：`UP_TO_DATE` / `NEWER` / `LOCAL_AHEAD`（本地超前，开发中）/ `UNKNOWN`（不可达）；
   - 结果缓存 `_state/update-check.json` 24h，`--force` 强制联网；`--json` 结构化输出；`--quiet` 只在有新版时说话；`--strict` 有新版返回 10，其余一律 0。
 - `SKILL.md` 第 0 步：自检代码块加 `node scripts/check-update.mjs`，并新增「版本新鲜度」四态处理表（`NEWER` 只提示给命令、**不擅自升级**；`UNKNOWN` 不重试不报错不影响门禁）。
@@ -24,6 +24,8 @@
 - 模拟不可达（`--repo` 指向不存在仓库 + 3s 超时）：`[CHECK] local v1.8.1 | remote n/a | UNKNOWN`，退出码 0，**不抛异常、不写脏缓存**。
 - `--json` 输出 `{local, latest, status, source, cached, repo, at}`。
 - 缓存命中：第二次不带 `--force` 显示「（缓存）」，未再联网。
+- **实测抓到的缺陷并已修**：发布 v1.9.0 后立刻在安装目录跑检查，raw 通道仍读到旧版 1.8.1，误报 `LOCAL_AHEAD`（比「测不到」更糟，会让人以为有未发布改动）。原因是 raw.githubusercontent.com 有分钟级 CDN 缓存。改法：api 提到首选（实时），raw 退为兜底且必须带 `?cb=<时间戳>`。修复后同场景返回 `UP_TO_DATE`（source=api）。
+- 另一处实测坑：`audit-skill.ps1` 带 BOM，用 `UTF8Encoding($false)` 回写会丢 BOM，PS 立刻按 ANSI 解码报一串语法错误并让审计失败。改脚本时必须回写 `utf-8-sig`；本次已补回 BOM 并复测通过。
 - 完整审计通过：`[OK] v1.9.0 | 29143 chars | refs 9/9 | lessons 23/23`；体积自述同步为「当前约 29.1k 字符」（预算 40000）。
 
 **回滚**
