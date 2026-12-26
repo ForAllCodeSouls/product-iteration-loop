@@ -1,6 +1,6 @@
 # product-iteration-loop
 
-> v1.8.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
+> v1.8.1 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
 
 一个交给 AI Agent 用的「多端产品持续迭代」Skill：把「改代码 → 验证 → 交付 → 沉淀」固化成可执行的门禁流程，而不是靠临场发挥。
 
@@ -15,6 +15,31 @@
   - `scripts/viewport-check.mjs` — 多视口访问测试（电脑 / 平板 / 手机，走 CDP 真截图）
   - `scripts/security-check.mjs` — 暴露面体检（敏感路径 / 堆栈泄露 / SPA 兜底指纹）
 - **没人提问就停摆**：`references/iteration-charter-50.md` + 巡检轮指针，每次 3 条顺延推进。
+
+## 效果图（真实截图，非 AI 生成）
+
+下面 4 张是对一台真实运行中的 Arca Panel 0.9.4 实例（`127.0.0.1:8799`）用无头 Chromium 直接抓屏，没有 AI 生成、没有修图拼接，文件带原始 SHA256。桌面 1440×900、手机 390×844 各明暗两版，正好对应技能要求的两类验收视口。
+
+| 桌面 1440×900 · 浅色 | 桌面 1440×900 · 深色 |
+|---|---|
+| ![桌面浅色](docs/screenshots/01-panel-desktop-1440x900-light.png) | ![桌面深色](docs/screenshots/02-panel-desktop-1440x900-dark.png) |
+
+| 手机 390×844 · 浅色 | 手机 390×844 · 深色 |
+|---|---|
+| ![手机浅色](docs/screenshots/03-panel-iphone-390x844-light.png) | ![手机深色](docs/screenshots/04-panel-iphone-390x844-dark.png) |
+
+复现方式（同一份技能脚本即可产出同类截图）：
+
+```bash
+node scripts/viewport-check.mjs http://127.0.0.1:8799 --out ./vp-report   # 10 视口 × 明暗，全量
+```
+
+截图清单：
+
+- `docs/screenshots/01-panel-desktop-1440x900-light.png` — 2880×1800（2x），289 KB
+- `docs/screenshots/02-panel-desktop-1440x900-dark.png` — 2880×1800（2x），351 KB
+- `docs/screenshots/03-panel-iphone-390x844-light.png` — 780×1688（2x），160 KB
+- `docs/screenshots/04-panel-iphone-390x844-dark.png` — 780×1688（2x），188 KB
 
 ## 目录
 

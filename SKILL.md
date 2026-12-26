@@ -24,7 +24,7 @@ bash scripts/audit-skill.sh --quick                                        # Lin
 powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Windows
 ```
 
-输出形如 `[OK] v1.8.0 | 28213 chars | refs 9/9 | lessons 23/23 | scripts 4/4`，按三种情况处理：
+输出形如 `[OK] v1.8.1 | 28213 chars | refs 9/9 | lessons 23/23 | scripts 4/4`，按三种情况处理：
 
 | 输出 | 含义 | 动作 |
 |---|---|---|
@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 -Quick    # Win
 
 正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 28.2k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
 
-当前版本：1.8.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.8.1（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 

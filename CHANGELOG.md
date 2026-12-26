@@ -2,6 +2,36 @@
 
 版本号规则：`PATCH` 措辞/示例/命令修正；`MINOR` 新增可复用章节、模板、清单或默认流程（不改授权边界）；`MAJOR` 重构工作流、改变安全/授权/交付门禁或适用范围。
 
+## 1.8.1 — 2026-12-27
+
+**类型**：PATCH（只加真实截图与 README 说明，不改工作流与门禁）
+
+**触发问题**
+- 用户要求：「增加，有些效果图，不要 AI 生成，要实际截图」。
+- README 此前只有文字，没有可核验的视觉证据；而生成图会被误当成产品真实界面，属于交付红线。
+
+**新增**
+- `docs/screenshots/` 目录，4 张实拍截图（无头 Chromium 对真实运行实例抓屏，无生成、无修图、无拼接）：
+  - `01-panel-desktop-1440x900-light.png` 2880×1800（2x）289 KB
+  - `02-panel-desktop-1440x900-dark.png` 2880×1800（2x）351 KB
+  - `03-panel-iphone-390x844-light.png` 780×1688（2x）160 KB
+  - `04-panel-iphone-390x844-dark.png` 780×1688（2x）188 KB
+- `README.md` 新增「效果图（真实截图，非 AI 生成）」章节：4 图两两成组、标注视口与明暗、给出复现命令与截图清单。
+
+**截图取证方式（可复验）**
+- 对象：Arca Panel 0.9.4 真实实例 `http://127.0.0.1:8799`（`arcad --data /tmp/arca-demo --listen 127.0.0.1:8799`），非静态假页面。
+- 过程：`POST /api/login` 拿 `arca_sess`，经 CDP `Network.setCookie` 注入后导航抓屏；深色版用 `localStorage['arca.theme']='dark'` 切换，并回读 `documentElement[data-theme]` 确认为 `dark`。
+- 全量体检同源脚本可复现：`node scripts/viewport-check.mjs http://127.0.0.1:8799 --out ./vp-report`（10 视口 × 明暗 = 20 轮，FAIL 0 / WARN 10 / 通过 10）。
+- SHA256 前 12 位：`ADC005D1ACD6` / `180673587CB9` / `A209E2F233D3` / `317493EAA879`。
+- 横向溢出复核：desktop `scrollWidth 1440 == innerWidth 1440`、iphone `390 == 390`，均无溢出。
+
+**修改**
+- `SKILL.md` 版本行 → 1.8.1，审计示例输出同步 `v1.8.1 | 28213 chars`（改版本号不改字数，体积自述 28.2k 仍准确）。
+- README 修正「安装」段被 `\r` 吃掉字符的 `references` 字样。
+
+**回滚**
+- 删除 `docs/screenshots/` 与 README 同名章节即可；`SKILL.md` 版本行改回 1.8.0。功能代码零改动，回滚无副作用。
+
 ## 1.8.0 — 2026-12-26
 
 **类型**：MINOR（新增长期章程落地索引与「巡检轮」主动推进机制，不改授权边界）
