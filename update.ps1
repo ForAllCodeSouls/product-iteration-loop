@@ -30,7 +30,8 @@ function Say($m, $c = "Gray") { Write-Host $m -ForegroundColor $c }
 function Get-SkillVersion([string]$path) {
   if (-not (Test-Path -LiteralPath $path)) { return "" }
   $txt = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
-  $m = [regex]::Match($txt, '(\d+\.\d+\.\d+)')
+  $m = [regex]::Match($txt, '\u5f53\u524d\u7248\u672c[:\uff1a]\s*v?(\d+\.\d+\.\d+)')
+  if (-not $m.Success) { $m = [regex]::Match($txt, '(\d+\.\d+\.\d+)') }
   if ($m.Success) { return $m.Groups[1].Value }
   return ""
 }

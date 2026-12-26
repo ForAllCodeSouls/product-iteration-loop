@@ -42,8 +42,8 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $zip = Join-Path $tmp "src.zip"
 $rev = $Branch
 try {
-  $apiUrl = "https://api.github.com/repos/$User/$Repo/commits/$Branch"
-  $sha = (Invoke-RestMethod -Uri $apiUrl -Headers @{ 'User-Agent' = 'pil-install' } -TimeoutSec 20).sha
+  $apiUrl = "https://api.github.com/repos/$User/$Repo/git/ref/heads/$Branch"
+  $sha = (Invoke-RestMethod -Uri $apiUrl -Headers @{ 'User-Agent' = 'pil-install' } -TimeoutSec 20).object.sha
   if ($sha -match '^[0-9a-f]{40}$') { $rev = $sha }
 } catch { $rev = $Branch }
 $url = "https://codeload.github.com/$User/$Repo/zip/$rev"
