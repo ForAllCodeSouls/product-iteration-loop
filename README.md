@@ -1,0 +1,68 @@
+# product-iteration-loop
+
+一个交给 AI Agent 用的「多端产品持续迭代」Skill：把「改代码 → 验证 → 交付 → 沉淀」固化成可执行的门禁流程，而不是靠临场发挥。
+
+适用：网页 / H5 / 后台面板 / 小程序 / 桌面客户端 / Android / 服务端与前后端一体项目。
+
+## 它解决什么
+
+- **改完不知道算不算好**：UI 清单、交付清单、安全清单，逐条带验法。
+- **同类坑反复踩**：`references/lessons-learned.md` 沉淀经验，每条带失效边界。
+- **声称验证其实没验证**：零依赖脚本做真门禁。
+  - `scripts/audit-skill.*` — 技能自检（字数预算 / 引用完整性 / 经验索引一致性）
+  - `scripts/viewport-check.mjs` — 多视口访问测试（电脑 / 平板 / 手机，走 CDP 真截图）
+  - `scripts/security-check.mjs` — 暴露面体检（敏感路径 / 堆栈泄露 / SPA 兜底指纹）
+- **没人提问就停摆**：`references/iteration-charter-50.md` + 巡检轮指针，每次 3 条顺延推进。
+
+## 目录
+
+```
+SKILL.md                    主文件：触发场景、五形态路由、门禁流程、硬约束
+CHANGELOG.md                版本历史与回滚方式
+references/
+  ui-checklist.md           UI 与交互检查清单
+  delivery-checklist.md     交付前检查清单
+  security-checklist.md     安全加固清单（8 节 60+ 条）
+  lessons-learned.md        经验库（每条含失效边界）
+  iteration-charter-50.md   长期迭代章程 50 条落地表
+  project-patterns.md       项目形态识别与对应策略
+  project-agents-template.md 子 Agent 分工模板
+  feature-backlog-catalog.md 候选功能方向池
+  skill-evolution.md        技能自我演进规则
+scripts/
+  audit-skill.sh / .ps1     自检（Linux / Windows）
+  viewport-check.mjs        多视口检查（Node >= 21，零依赖，CDP）
+  security-check.mjs        安全体检（Node >= 21，零依赖）
+  vp-fixtures/              三态夹具（不安全 / 加固 / SPA 兜底）
+```
+
+## 快速开始
+
+```bash
+# 技能自检
+bash scripts/audit-skill.sh --quick
+powershell -File scripts/audit-skill.ps1 -Quick
+
+# 多视口检查（先起本地服务）
+node scripts/viewport-check.mjs http://127.0.0.1:8080 --out ./vp-report
+
+# 安全体检（默认只放行本机/私网，外域需显式授权）
+node scripts/security-check.mjs http://127.0.0.1:8080 --out ./sec-report
+node scripts/security-check.mjs https://example.com --allow-host example.com
+```
+
+## 设计约束
+
+- 零运行时依赖，只用 Node 标准库 + 系统已装 Chromium/Chrome。
+- 正文预算 40,000 字符，超了往 `references/` 下沉，不靠堆规则。
+- 只补缺口：新增规则前先检索是否已有同类，能合并就合并。
+- 不替代专业安全测试：脚本只覆盖被动响应特征，爆破 / 越权 / SSRF 等仍需手工。
+
+## 安装
+
+把本目录放进 Agent 的 skills 目录，例如：
+
+- Windows：`%LOCALAPPDATA%\Doubao\User Data\Default\.doubao\agent_mode\workspace\.user_skills\`
+- Linux / macOS：`~/.doubao/agent_mode/workspace/.user_skills/`
+
+Agent 会在涉及产品迭代、网页验收、安全加固时自动加载。

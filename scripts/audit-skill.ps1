@@ -1,0 +1,114 @@
+﻿# 产品迭代闭环技能自检（Windows PowerShell 5.1+）
+# 用法：powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 [-Quick]
+#   -Quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
+param([switch]$Quick)
+# 退出码：0 全部通过；1 有不通过项
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$skillPath = Join-Path $root 'SKILL.md'
+if (-not (Test-Path -LiteralPath $skillPath)) { Write-Output '[FAIL] SKILL.md not found'; exit 2 }
+
+$text = [System.IO.File]::ReadAllText($skillPath, [System.Text.Encoding]::UTF8)
+$fails = New-Object System.Collections.ArrayList
+
+if ($Quick) {
+  $ver = ([regex]::Match($text, '当前版本：([\d.]+)')).Groups[1].Value
+  $refsQ = [regex]::Matches($text, 'references/[A-Za-z0-9._-]+\.md') | ForEach-Object { $_.Value } | Sort-Object -Unique
+  $missingQ = @($refsQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
+  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs')
+  $missQ = @($needQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
+  $entriesQ = 0; $idxQ = 0
+  $lpQ = Join-Path $root 'references\lessons-learned.md'
+  if (Test-Path -LiteralPath $lpQ) {
+    $ltQ = [System.IO.File]::ReadAllText($lpQ, [System.Text.Encoding]::UTF8)
+    $entriesQ = ([regex]::Matches($ltQ, '(?m)^## \d+\.')).Count
+    $idxQ = ([regex]::Matches($ltQ, '(?m)^\|.*\|\s*\d+\s*\|\s*$')).Count
+  }
+  $nQ = $text.Length
+  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver)
+  $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
+  Write-Output "$tag v$(if ($ver) { $ver } else { '?' }) | $nQ chars | refs $($refsQ.Count - $missingQ.Count)/$($refsQ.Count) | lessons $entriesQ/$idxQ | scripts $($needQ.Count - $missQ.Count)/$($needQ.Count)"
+  $sd = Join-Path $root '_state'; $sf = Join-Path $sd 'last-call.json'
+  $prev = $null
+  if (Test-Path -LiteralPath $sf) { try { $prev = Get-Content -LiteralPath $sf -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
+  if (-not $prev) { Write-Output '[INFO] 首次登记基线，之后每次调用对比版本' }
+  elseif ($prev.version -ne $ver) { Write-Output "[NEW] 版本已从 $($prev.version) 变为 $ver —— 先读 CHANGELOG.md 顶段，按新规则执行" }
+  if ($missingQ.Count) { Write-Output ('[FAIL] 悬空引用：' + ($missingQ -join ', ')) }
+  if ($missQ.Count) { Write-Output ('[FAIL] 缺少脚本：' + ($missQ -join ', ')) }
+  if ($entriesQ -ne $idxQ) { Write-Output "[FAIL] 经验索引不一致：$entriesQ / $idxQ" }
+  if (-not $ver) { Write-Output '[FAIL] 正文找不到版本行「当前版本：x.y.z」' }
+  if (-not (Test-Path -LiteralPath $sd)) { New-Item -ItemType Directory -Force -Path $sd | Out-Null }
+  ([ordered]@{ version = $ver; chars = $nQ; checked_at = (Get-Date).ToString('s') } | ConvertTo-Json) |
+    Set-Content -LiteralPath $sf -Encoding UTF8
+  if ($badQ) { exit 1 } else { exit 0 }
+}
+
+# 1) 体积预算
+$n = $text.Length
+Write-Output "[INFO] SKILL.md chars = $n (budget 40000)"
+if ($n -gt 40000) { [void]$fails.Add("Over budget: $n > 40000, push details into references/") }
+
+# 2) 悬空引用
+$refs = [regex]::Matches($text, 'references/[A-Za-z0-9._-]+\.md') | ForEach-Object { $_.Value } | Sort-Object -Unique
+Write-Output "[INFO] referenced files: $($refs.Count)"
+foreach ($r in $refs) {
+  $p = Join-Path $root ($r -replace '/', '\')
+  if (-not (Test-Path -LiteralPath $p)) { [void]$fails.Add("Dangling reference: $r") }
+}
+
+# 3) 章节体积（跳过 ``` 围栏）
+$cur = '(preamble)'; $inFence = $false; $acc = [ordered]@{}; $order = New-Object System.Collections.ArrayList
+foreach ($line in ($text -split "`n")) {
+  if ($line.TrimStart().StartsWith('```')) { $inFence = -not $inFence }
+  if (-not $inFence -and $line.StartsWith('## ')) {
+    $cur = $line.Substring(3).Trim(); [void]$order.Add($cur); $acc[$cur] = 0
+  }
+  if (-not $acc.Contains($cur)) { $acc[$cur] = 0 }
+  $acc[$cur] += $line.Length
+}
+Write-Output '[INFO] section size Top5:'
+$acc.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 5 | ForEach-Object { Write-Output ("       {0,6}  {1}" -f $_.Value, $_.Key) }
+
+# 4) 经验条目 vs 索引行
+$lessonsPath = Join-Path $root 'references\lessons-learned.md'
+if (Test-Path -LiteralPath $lessonsPath) {
+  $lt = [System.IO.File]::ReadAllText($lessonsPath, [System.Text.Encoding]::UTF8)
+  $entries = ([regex]::Matches($lt, '(?m)^## \d+\.')).Count
+  $idx = ([regex]::Matches($lt, '(?m)^\|.*\|\s*\d+\s*\|\s*$')).Count
+  Write-Output "[INFO] lessons entries = $entries, index rows = $idx"
+  if ($entries -ne $idx) { [void]$fails.Add("Index mismatch: entries $entries vs index rows $idx") }
+  foreach ($m in [regex]::Matches($text, '第 (\d+) 条')) {
+    $k = [int]$m.Groups[1].Value
+    if ($k -gt $entries) { [void]$fails.Add("Body cites missing lesson #$k (have $entries)") }
+  }
+}
+
+# 5) 过期体积自述
+$mm = [regex]::Match($text, '当前约\s*([\d.]+)k\s*字符')
+if ($mm.Success) {
+  $claimed = [double]$mm.Groups[1].Value * 1000
+  $diff = [math]::Abs($claimed - $n) / [math]::Max($n, 1)
+  if ($diff -ge 0.15) { [void]$fails.Add("Self-declared size $($mm.Groups[1].Value)k vs actual $n (>15% off)") }
+}
+
+# 6) 未决标记（先剔除代码块与行内代码，避免把说明性文字/示例当成残留）
+$detect = [regex]::Replace($text, '(?s)```.*?```', '')
+$detect = [regex]::Replace($detect, '`[^`\n]*`', '')
+foreach ($pat in @('TODO:', 'FIXME:', 'XXX:', '待补：')) {
+  $c = ([regex]::Matches($detect, [regex]::Escape($pat))).Count
+  if ($c -gt 0) { [void]$fails.Add("Leftover marker $pat x$c") }
+}
+
+# 7) 强制词频（仅提示）
+$mandatory = @('必须', '不要', '禁止')
+foreach ($w in $mandatory) {
+  Write-Output "[INFO] mandatory-word count = $(([regex]::Matches($text, [regex]::Escape($w))).Count) ($w)"
+}
+
+Write-Output ''
+if ($fails.Count -gt 0) {
+  foreach ($f in $fails) { Write-Output "[FAIL] $f" }
+  exit 1
+}
+Write-Output '[ OK ] skill audit passed'
+exit 0

@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# 产品迭代闭环技能自检（Linux / macOS / 云主机）
+# 用法：bash scripts/audit-skill.sh [--quick|--quiet]
+#   --quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
+# 退出码：0 全部通过；1 有不通过项
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+ARG1=${1:-}
+QUIET=""
+QUICK=""
+case "$ARG1" in
+  --quick) QUICK=1; export PIL_QUICK=1 ;;
+  --quiet) QUIET="--quiet" ;;
+esac
+fail=0
+say() { [ "$QUIET" = "--quiet" ] || printf '%s\n' "$*"; }
+bad() { printf '[FAIL] %s\n' "$*"; fail=1; }
+ok()  { say "[ OK ] $*"; }
+
+python3 - <<'PY'
+import io, os, re, sys
+import json, datetime
+
+root = os.getcwd()
+skill_p = os.path.join(root, 'SKILL.md')
+if not os.path.exists(skill_p):
+    print('[FAIL] 找不到 SKILL.md'); sys.exit(2)
+text = io.open(skill_p, encoding='utf-8').read()
+
+if os.environ.get('PIL_QUICK'):
+    m = re.search(r'当前版本：([\d.]+)', text)
+    ver = m.group(1) if m else ''
+    refs = sorted(set(re.findall(r'references/[A-Za-z0-9._-]+\.md', text)))
+    missing = [r for r in refs if not os.path.exists(os.path.join(root, r))]
+    need = ['scripts/audit-skill.sh', 'scripts/audit-skill.ps1', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs']
+    miss = [r for r in need if not os.path.exists(os.path.join(root, r))]
+    lp = os.path.join(root, 'references', 'lessons-learned.md')
+    entries = idx = 0
+    if os.path.exists(lp):
+        lt = io.open(lp, encoding='utf-8').read()
+        entries = len(re.findall(r'^## \d+\.', lt, re.M))
+        idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', lt, re.M))
+    n = len(text)
+    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver)
+    print(('[FAIL]' if bad_ else '[OK]') + f' v{ver or "?"} | {n} chars | refs {len(refs)-len(missing)}/{len(refs)} | lessons {entries}/{idx} | scripts {len(need)-len(miss)}/{len(need)}')
+    sd = os.path.join(root, '_state'); sf = os.path.join(sd, 'last-call.json')
+    prev = None
+    if os.path.exists(sf):
+        try: prev = json.load(io.open(sf, encoding='utf-8'))
+        except Exception: prev = None
+    if prev is None:
+        print('[INFO] 首次登记基线，之后每次调用对比版本')
+    elif prev.get('version') != ver:
+        print(f"[NEW] 版本已从 {prev.get('version')} 变为 {ver} —— 先读 CHANGELOG.md 顶段，按新规则执行")
+    if missing: print('[FAIL] 悬空引用：' + ', '.join(missing))
+    if miss: print('[FAIL] 缺少脚本：' + ', '.join(miss))
+    if entries != idx: print(f'[FAIL] 经验索引不一致：{entries} / {idx}')
+    if not ver: print('[FAIL] 正文找不到版本行「当前版本：x.y.z」')
+    os.makedirs(sd, exist_ok=True)
+    io.open(sf, 'w', encoding='utf-8').write(json.dumps(
+        {'version': ver, 'chars': n, 'checked_at': datetime.datetime.now().isoformat(timespec='seconds')}, ensure_ascii=False))
+    sys.exit(1 if bad_ else 0)
+
+fails = []
+def check(cond, msg):
+    if not cond: fails.append(msg)
+
+# 1) 体积预算
+n = len(text)
+print(f'[INFO] SKILL.md 字符数 = {n}（预算 40000）')
+check(n <= 40000, f'正文超预算：{n} > 40000，细节下沉到 references/')
+
+# 2) 悬空引用
+refs = sorted(set(re.findall(r'references/[A-Za-z0-9._-]+\.md', text)))
+missing = [r for r in refs if not os.path.exists(os.path.join(root, r))]
+print(f'[INFO] 引用 references 文件 {len(refs)} 个')
+for m in missing: fails.append(f'悬空引用：{m}')
+
+# 3) 章节清单（跳过 ``` 围栏内的 ## ）
+sections, cur, buf = [], '(前言)', []
+in_fence = False
+for line in text.splitlines():
+    if line.strip().startswith('```'):
+        in_fence = not in_fence
+    if not in_fence and line.startswith('## '):
+        sections.append((cur, sum(len(x) for x in buf)))
+        cur, buf = line[3:].strip(), []
+    buf.append(line)
+sections.append((cur, sum(len(x) for x in buf)))
+top = sorted(sections, key=lambda x: -x[1])[:5]
+print('[INFO] 章节体积 Top5：')
+for name, size in top: print(f'       {size:>6}  {name}')
+
+# 4) 经验条目数 vs 索引表行数
+lessons_p = os.path.join(root, 'references', 'lessons-learned.md')
+if os.path.exists(lessons_p):
+    lt = io.open(lessons_p, encoding='utf-8').read()
+    entries = len(re.findall(r'^## \d+\.', lt, re.M))
+    idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', lt, re.M))
+    print(f'[INFO] 经验条目 {entries} 条 / 索引行 {idx} 行')
+    check(entries == idx, f'索引与条目不一致：条目 {entries}，索引 {idx}（每条经验都要在索引表里出现）')
+    for m in re.finditer(r'第 (\d+) 条', text):
+        k = int(m.group(1))
+        if k > entries: fails.append(f'正文引用了不存在的经验条目：第 {k} 条（现有 {entries} 条）')
+
+# 5) 过期数字：正文写了「当前约 Xk 字符」但与实际不符
+m = re.search(r'当前约\s*([\d.]+)k\s*字符', text)
+if m:
+    claimed = float(m.group(1)) * 1000
+    check(abs(claimed - n) / max(n, 1) < 0.15,
+          f'正文自述体积 {m.group(1)}k 字符，实测 {n}，偏差超过 15%')
+
+# 6) 未决标记（先剔除代码块与行内代码，避免把说明性文字/示例当成残留）
+detect = re.sub(r'```[\s\S]*?```', '', text)
+detect = re.sub(r'`[^`\n]*`', '', detect)
+for pat in ['TODO:', 'FIXME:', 'XXX:', '待补：']:
+    c = detect.count(pat)
+    if c: fails.append(f'正文残留未决标记 {pat} × {c}')
+
+# 7) 强制词频（只提示，不判失败）
+for w in ['必须', '不要', '禁止']:
+    print(f'[INFO] 强制词「{w}」出现 {text.count(w)} 次')
+
+print()
+if fails:
+    for f in fails: print('[FAIL]', f)
+    sys.exit(1)
+print('[ OK ] 技能自检全部通过')
+PY
+rc=$?
+[ $rc -ne 0 ] && fail=1
+exit $fail

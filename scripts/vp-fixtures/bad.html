@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>bad</title>
+<style>body{background:#fff;color:#111;font-family:system-ui;margin:0;padding:8px}</style></head>
+<body>
+  <div style="width:900px;background:#fee">固定 900px 宽，手机上必然横向溢出</div>
+  <button style="width:20px;height:20px;padding:0">x</button>
+  <button style="font-size:8px">超小字号按钮文字</button>
+  <div style="position:relative;height:70px;margin-top:8px">
+    <button style="position:absolute;left:0;top:0;width:140px;height:44px">按钮A</button>
+    <button style="position:absolute;left:10px;top:6px;width:140px;height:44px">按钮B</button>
+  </div>
+  <div style="width:120px;overflow:hidden;white-space:nowrap;border:1px solid #ccc">这是一段非常非常长会被截断且没有提示的文字</div>
+  <script>setTimeout(function(){ throw new Error('boom-from-test-page') }, 50)</script>
+</body></html>

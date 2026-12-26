@@ -1,0 +1,5 @@
+_state/
+_archive/
+node_modules/
+*.log
+.DS_Store
