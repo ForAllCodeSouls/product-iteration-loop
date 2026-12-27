@@ -90,6 +90,11 @@ if (Test-Path -LiteralPath $lessonsPath) {
   $idx = ([regex]::Matches($lt, '(?m)^\|.*\|\s*\d+\s*\|\s*$')).Count
   Write-Output "[INFO] lessons entries = $entries, index rows = $idx"
   if ($entries -ne $idx) { [void]$fails.Add("Index mismatch: entries $entries vs index rows $idx") }
+  $nums = [regex]::Matches($lt, '(?m)^## (\d+)\.') | ForEach-Object { [int]$_.Groups[1].Value }
+  $dupN = @($nums | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+  if ($dupN.Count -gt 0) { [void]$fails.Add("Duplicate lesson numbers: $($dupN -join ',')") }
+  $sortedN = @($nums | Sort-Object)
+  if (($sortedN -join ',') -ne ((1..$nums.Count) -join ',')) { [void]$fails.Add("Lesson numbers not 1..$($nums.Count)") }
   foreach ($m in [regex]::Matches($text, '第 (\d+) 条')) {
     $k = [int]$m.Groups[1].Value
     if ($k -gt $entries) { [void]$fails.Add("Body cites missing lesson #$k (have $entries)") }

@@ -112,6 +112,10 @@ if os.path.exists(lessons_p):
     idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', lt, re.M))
     print(f'[INFO] 经验条目 {entries} 条 / 索引行 {idx} 行')
     check(entries == idx, f'索引与条目不一致：条目 {entries}，索引 {idx}（每条经验都要在索引表里出现）')
+    nums = [int(x) for x in re.findall(r'^## (\d+)\.', lt, re.M)]
+    dup = sorted({x for x in nums if nums.count(x) > 1})
+    check(not dup, f'经验编号重复：{dup}（新增条目接最大号往后排）')
+    check(sorted(nums) == list(range(1, len(nums) + 1)), f'经验编号不是 1..{len(nums)} 连续：{sorted(nums)}')
     for m in re.finditer(r'第 (\d+) 条', text):
         k = int(m.group(1))
         if k > entries: fails.append(f'正文引用了不存在的经验条目：第 {k} 条（现有 {entries} 条）')

@@ -12,3 +12,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: skill audit
         run: bash scripts/audit-skill.sh
+      - name: powershell syntax
+        shell: pwsh
+        run: |
+          $bad = 0
+          foreach ($f in @('scripts/audit-skill.ps1','install.ps1','update.ps1')) {
+            $err = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$err)
+            if ($err.Count) { Write-Host "FAIL $f"; $err | ForEach-Object { Write-Host $_.Message }; $bad = 1 }
+          }
+          if ($bad) { exit 1 }

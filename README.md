@@ -128,3 +128,9 @@ eferences / scripts，**保留本地 _state（巡检指针）与 _archive（历�
 - Linux / macOS：`~/.doubao/agent_mode/workspace/.user_skills/`
 
 Agent 会在涉及产品迭代、网页验收、安全加固时自动加载。
+## 测试与 CI 分工
+
+- **小改不测**：错字、措辞、注释、示例、README 文案，只跑 `--quick` 审计。
+- **选择性测**：只碰一个模块时，跑该模块用例 + 上下游冒烟一条。
+- **发布前必测**：走发布、动授权/安全/门禁/落盘/依赖，全量用例 + 真启动一次 + 关键路径手点。
+- **CI 干什么**：`push`(main) 与 PR 自动跑 `audit-skill.sh`（Linux）和三个 `.ps1` 的语法解析（pwsh）。全量优先交给它，本地只跑受影响子集，发布前看徽章绿即可。
