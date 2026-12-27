@@ -1,5 +1,7 @@
 # product-iteration-loop
 
+![ci](https://github.com/ForAllCodeSouls/product-iteration-loop/actions/workflows/ci.yml/badge.svg)
+
 > v1.13.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
 
 一个交给 AI Agent 用的「多端产品持续迭代」Skill：把「改代码 → 验证 → 交付 → 沉淀」固化成可执行的门禁流程，而不是靠临场发挥。
