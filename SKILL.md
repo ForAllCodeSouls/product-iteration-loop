@@ -40,7 +40,7 @@ node scripts\suggest-track.mjs --check                                     # 未
 
 自检记录写在 `_state/last-call.json`（运行时状态，可随时删除；删后下次按首次处理并重新登记基线）。完整审计（章节体积、未决标记、强制词频）只在**改完本技能之后**跑，即不带 `--quick` 的默认模式。
 
-**版本新鲜度（`check-update.mjs`，可选、不阻塞）**：先读本地 `当前版本：`，再取远端 `SKILL.md` 的版本行——优先 `api.github.com`（实时、无 CDN 缓存），失败退 `raw.githubusercontent.com`（带 cache-buster 兜底），结果缓存 `_state/update-check.json` 24 小时（`--force` 强制联网）。
+**版本新鲜度（`check-update.mjs`，可选、不阻塞）**：先读本地技能头部的版本行，再取远端 `SKILL.md` 的版本行——优先 `api.github.com`（实时、无 CDN 缓存），失败退 `raw.githubusercontent.com`（带 cache-buster 兜底），结果缓存 `_state/update-check.json` 24 小时（`--force` 强制联网）。
 
 | 状态 | 含义 | 动作 |
 |---|---|---|
@@ -110,7 +110,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 
 正文体积预算：`SKILL.md` ≤ 40000 字符（当前约 33.9k 字符）。新增规则时先在本文件与 `references/` 检索是否已有同类，能合并进现有条目就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。
 
-当前版本：1.13.1（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.13.2（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
