@@ -42,7 +42,9 @@ if os.environ.get('PIL_QUICK'):
         entries = len(re.findall(r'^## \d+\.', lt, re.M))
         idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', lt, re.M))
     n = len(text)
-    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver)
+    allrefs = sorted(f for f in os.listdir(os.path.join(root, 'references')) if f.endswith('.md'))
+    unlisted = [f for f in allrefs if 'references/' + f not in text]
+    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted)
     print(('[FAIL]' if bad_ else '[OK]') + f' v{ver or "?"} | {n} chars | refs {len(refs)-len(missing)}/{len(refs)} | lessons {entries}/{idx} | scripts {len(need)-len(miss)}/{len(need)}')
     sd = os.path.join(root, '_state'); sf = os.path.join(sd, 'last-call.json')
     prev = None
@@ -57,6 +59,8 @@ if os.environ.get('PIL_QUICK'):
     if miss: print('[FAIL] 缺少脚本：' + ', '.join(miss))
     if entries != idx: print(f'[FAIL] 经验索引不一致：{entries} / {idx}')
     if not ver: print('[FAIL] 正文找不到版本行「当前版本：x.y.z」')
+    if unlisted: print('[FAIL] references 未在分工表登记：' + ', '.join(unlisted))
+    if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
     os.makedirs(sd, exist_ok=True)
     io.open(sf, 'w', encoding='utf-8').write(json.dumps(
         {'version': ver, 'chars': n, 'checked_at': datetime.datetime.now().isoformat(timespec='seconds')}, ensure_ascii=False))
@@ -121,6 +125,12 @@ for pat in ['TODO:', 'FIXME:', 'XXX:', '待补：']:
 # 7) 强制词频（只提示，不判失败）
 for w in ['必须', '不要', '禁止']:
     print(f'[INFO] 强制词「{w}」出现 {text.count(w)} 次')
+
+# 8) 预算余量告警 + references 登记完整性
+if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
+allrefs = sorted(f for f in os.listdir(os.path.join(root, 'references')) if f.endswith('.md'))
+for u in allrefs:
+    if 'references/' + u not in text: fails.append(f'references/{u} 未在「本技能的文件分工」登记')
 
 print()
 if fails:

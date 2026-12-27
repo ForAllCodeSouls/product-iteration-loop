@@ -25,7 +25,11 @@ if ($Quick) {
     $idxQ = ([regex]::Matches($ltQ, '(?m)^\|.*\|\s*\d+\s*\|\s*$')).Count
   }
   $nQ = $text.Length
-  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver)
+  $refDir = Join-Path $root 'references'
+  $allRefs = @()
+  if (Test-Path -LiteralPath $refDir) { $allRefs = @(Get-ChildItem -LiteralPath $refDir -Filter *.md | ForEach-Object { $_.Name }) }
+  $unlistedQ = @($allRefs | Where-Object { -not $text.Contains('references/' + $_) })
+  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0)
   $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
   Write-Output "$tag v$(if ($ver) { $ver } else { '?' }) | $nQ chars | refs $($refsQ.Count - $missingQ.Count)/$($refsQ.Count) | lessons $entriesQ/$idxQ | scripts $($needQ.Count - $missQ.Count)/$($needQ.Count)"
   $sd = Join-Path $root '_state'; $sf = Join-Path $sd 'last-call.json'
@@ -37,6 +41,8 @@ if ($Quick) {
   if ($missQ.Count) { Write-Output ('[FAIL] 缺少脚本：' + ($missQ -join ', ')) }
   if ($entriesQ -ne $idxQ) { Write-Output "[FAIL] 经验索引不一致：$entriesQ / $idxQ" }
   if (-not $ver) { Write-Output '[FAIL] 正文找不到版本行「当前版本：x.y.z」' }
+  if ($unlistedQ.Count) { Write-Output ('[FAIL] references 未在分工表登记：' + ($unlistedQ -join ', ')) }
+  if ($nQ -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $nQ) 字符（阈值 3000），先收敛再加" }
   if (-not (Test-Path -LiteralPath $sd)) { New-Item -ItemType Directory -Force -Path $sd | Out-Null }
   ([ordered]@{ version = $ver; chars = $nQ; checked_at = (Get-Date).ToString('s') } | ConvertTo-Json) |
     Set-Content -LiteralPath $sf -Encoding UTF8
@@ -103,6 +109,15 @@ foreach ($pat in @('TODO:', 'FIXME:', 'XXX:', '待补：')) {
 $mandatory = @('必须', '不要', '禁止')
 foreach ($w in $mandatory) {
   Write-Output "[INFO] mandatory-word count = $(([regex]::Matches($text, [regex]::Escape($w))).Count) ($w)"
+}
+
+# 8) 预算余量告警 + references 登记完整性
+if ($n -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $n) 字符（阈值 3000），先收敛再加" }
+$refDir2 = Join-Path $root 'references'
+if (Test-Path -LiteralPath $refDir2) {
+  foreach ($f in (Get-ChildItem -LiteralPath $refDir2 -Filter *.md)) {
+    if (-not $text.Contains('references/' + $f.Name)) { [void]$fails.Add("references/$($f.Name) 未在「本技能的文件分工」登记") }
+  }
 }
 
 Write-Output ''
