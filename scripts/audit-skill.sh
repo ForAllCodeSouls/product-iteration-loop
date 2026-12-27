@@ -130,9 +130,10 @@ for pat in ['TODO:', 'FIXME:', 'XXX:', '待补：']:
     c = detect.count(pat)
     if c: fails.append(f'正文残留未决标记 {pat} × {c}')
 
-# 7) 强制词频（只提示，不判失败）
-for w in ['必须', '不要', '禁止']:
-    print(f'[INFO] 强制词「{w}」出现 {text.count(w)} 次')
+# 7) 强制词频（默认静默，PIL_VERBOSE=1 才输出）
+if os.environ.get('PIL_VERBOSE'):
+    for w in ['必须', '不要', '禁止']:
+        print(f'[INFO] 强制词「{w}」出现 {text.count(w)} 次')
 
 # 8) 预算余量告警 + references 登记完整性
 if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')

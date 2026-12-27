@@ -112,10 +112,11 @@ foreach ($pat in @('TODO:', 'FIXME:', 'XXX:', '待补：')) {
   if ($c -gt 0) { [void]$fails.Add("Leftover marker $pat x$c") }
 }
 
-# 7) 强制词频（仅提示）
-$mandatory = @('必须', '不要', '禁止')
-foreach ($w in $mandatory) {
-  Write-Output "[INFO] mandatory-word count = $(([regex]::Matches($text, [regex]::Escape($w))).Count) ($w)"
+# 7) 强制词频（默认静默，PIL_VERBOSE=1 才输出）
+if ($env:PIL_VERBOSE) {
+  foreach ($w in @('必须', '不要', '禁止')) {
+    Write-Output "[INFO] mandatory-word count = $(([regex]::Matches($text, [regex]::Escape($w))).Count) ($w)"
+  }
 }
 
 # 8) 预算余量告警 + references 登记完整性
