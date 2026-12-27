@@ -1,0 +1,33 @@
+# 文件分工表（什么放哪、什么时候读）
+
+`SKILL.md` 只放**工作流、门禁、判断标准和禁止事项**；体量大的清单与案例放 `references/`，按需读取，不要每轮全读。本表从 SKILL.md 下沉，开工时读一次，之后按触发条件取用。
+
+| 文件 | 放什么 | 什么时候读 |
+|---|---|---|
+| `SKILL.md` | 目标、适用范围、授权边界、工作方式、迭代闭环、UI/性能/契约原则、Bug 判定标准、自我迭代机制 | 每次任务开始 |
+| `references/lessons-learned.md` | 已在真实项目验证的具体经验（原子写入、升级安装、体积门禁、mtime 排序、Fake 语义、僵尸 SW 等），每条带场景与失效边界 | 遇到同类问题，先搜关键词 |
+| `references/ui-checklist.md` | 多端 UI / 深色模式 / 无障碍 / 状态矩阵验收清单；第 9 节是平台与验收专项 | 任何 UI 批次 |
+| `references/delivery-checklist.md` | 构建→测试→产物→部署→文档→打包→交付的逐项门禁表；第 9、10 节是判断与确认、风险与可逆细则 | 任一可交付版本 |
+| `references/project-patterns.md` | 单文件网页、Python 标准库面板、Go 单二进制、小程序、App、桌面端、设备端各自的起步约束与常见翻车点 | 新项目摸底或换端时 |
+| `references/project-agents-template.md` | 项目级 `AGENTS.md` 模板 | 项目缺 AGENTS 文件时 |
+| `references/skill-evolution.md` | 本技能的自我迭代细则：经验分级、升级方式、版本回滚、审计命令与结构约定 | 修改本技能时 |
+| `references/feature-backlog-catalog.md` | 候选功能方向清单与建议格式 | 需要产出下一轮建议池时 |
+| `references/iteration-charter-50.md` | 长期迭代章程 50 条的落地索引（每条：落点 + 首个动作 + 交付物）、11 条缺口收敛做法、巡检轮规则 | 无人提问时主动推进；接「长期打磨」类需求时 |
+| `references/security-checklist.md` | 网页安全加固清单：响应头、防批量扫描与枚举、认证与会话、限速反爬、输入输出与上传、暴露面与监控，每条带验法 | 任何上线/改接口/改后台的批次 |
+| `references/env-matrix.md` | 环境矩阵：11 个技术维度（OS / 运行时版本 / 浏览器内核 / 视口 / 网络 / 反代部署 / 编码时区 / 输入 / 权限会话 / 无障碍 / 资源）+ 10 类使用者场景，每格带炸点与验法；P0/P1/P2 分层与交付声明块模板 | 开工定覆盖范围、改样式或改部署、发版前 |
+| `references/cross-model-feedback.md` | 跨模型建议回流：`PIL-SUGGESTION` 块字段、`PIL-REMIND` 提醒块、三方分工、核验算法、维护者回填步骤 | 别的大模型提建议时；本轮要核验或落实建议时 |
+| `references/pending-suggestions.md` | 未落实建议台账（唯一清单）：`S-xxxx` 条目、状态、判定串、落实版本 | 每次调用附带核验；收到建议或落实后回填 |
+| `references/file-map.md`（本文件） | 全部文件的分工与触发条件 | 开工时读一次 |
+| `scripts/suggest-track.mjs` | 台账工具：`--list / --check / --add / --done / --reject`；有未落地退出 10 | 第 0 步附带；收到或落实建议时 |
+| `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算与余量告警、悬空引用、references 登记完整性、经验索引一致、两侧版本一致、CHANGELOG 顶段版本、未决标记 | 改完本技能后 |
+| `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
+| `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
+| `scripts/check-update.mjs` | 版本新鲜度检查：本地版本 vs GitHub 上游版本，四态（UP_TO_DATE / NEWER / LOCAL_AHEAD / UNKNOWN），24h 缓存，不可达即跳过 | 每次调用（第 0 步附带） |
+| `scripts/bind-project.mjs` | 项目绑定：写 `.pil-state.json` + `AGENTS.md` 托管区块，让「这个项目在用本技能」跨会话不丢；`--check` 只读探测 | 每个项目绑一次；之后每轮 `--check` |
+| `versions.json` | 两侧版本登记：`local`（Windows 本机）/ `vm`（云主机），两侧不一致时审计告警 | 每次发布或同步后更新 |
+| `CHANGELOG.md` | 本技能自身的版本变更、原因、影响范围、回滚方式 | 修改本技能前后 |
+| `_state/last-call.json` | 自检基线（上次核对的版本与字数），用于版本漂移提示 | 自动读写，无需人工维护 |
+| `_state/charter-cursor.json` | 巡检轮指针（上次检查到 50 条章程的第几条） | 巡检轮自动读写 |
+| `_state/update-check.json` | 版本检查缓存（上次联网结果与时间，24h 有效） | `check-update.mjs` 自动读写 |
+
+正文体积预算：`SKILL.md` ≤ 40000 字符，超过 37000 触发余量告警。新增规则时先在 SKILL.md 与 `references/` 检索是否已有同类，能合并就合并，能做成清单项或命令就不写成口号；超预算时把细节下沉到 `references/`，并同步登记到本表。自检用 `scripts/audit-skill.sh`（Windows 用 `scripts/audit-skill.ps1`）。

@@ -43,6 +43,13 @@ if ($Quick) {
   if (-not $ver) { Write-Output '[FAIL] 正文找不到版本行「当前版本：x.y.z」' }
   if ($unlistedQ.Count) { Write-Output ('[FAIL] references 未在分工表登记：' + ($unlistedQ -join ', ')) }
   if ($nQ -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $nQ) 字符（阈值 3000），先收敛再加" }
+  $vjQ = Join-Path $root 'versions.json'
+  if (Test-Path -LiteralPath $vjQ) {
+    try {
+      $vvQ = Get-Content -LiteralPath $vjQ -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($vvQ.local -and $vvQ.vm -and $vvQ.local -ne $vvQ.vm) { Write-Output "[WARN] 两侧版本不一致：本机 $($vvQ.local) / 云主机 $($vvQ.vm) —— 先同步再继续" }
+    } catch { Write-Output '[WARN] versions.json 无法解析' }
+  }
   if (-not (Test-Path -LiteralPath $sd)) { New-Item -ItemType Directory -Force -Path $sd | Out-Null }
   ([ordered]@{ version = $ver; chars = $nQ; checked_at = (Get-Date).ToString('s') } | ConvertTo-Json) |
     Set-Content -LiteralPath $sf -Encoding UTF8
@@ -118,6 +125,24 @@ if (Test-Path -LiteralPath $refDir2) {
   foreach ($f in (Get-ChildItem -LiteralPath $refDir2 -Filter *.md)) {
     if (-not $text.Contains('references/' + $f.Name)) { [void]$fails.Add("references/$($f.Name) 未在「本技能的文件分工」登记") }
   }
+}
+
+# 9) 两侧版本登记 + CHANGELOG 顶段版本一致性
+$mvX = [regex]::Match($text, '当前版本：([\d.]+)')
+$verX = if ($mvX.Success) { $mvX.Groups[1].Value } else { '' }
+$vjP = Join-Path $root 'versions.json'
+if (Test-Path -LiteralPath $vjP) {
+  try {
+    $vvP = Get-Content -LiteralPath $vjP -Raw -Encoding UTF8 | ConvertFrom-Json
+    Write-Output "[INFO] versions.json local=$($vvP.local) vm=$($vvP.vm)"
+    if ($vvP.local -and $vvP.vm -and $vvP.local -ne $vvP.vm) { Write-Output "[WARN] 两侧版本不一致：本机 $($vvP.local) / 云主机 $($vvP.vm) —— 先同步再继续" }
+  } catch { [void]$fails.Add('versions.json 解析失败') }
+} else { Write-Output '[INFO] no versions.json, skip cross-side check' }
+$clP2 = Join-Path $root 'CHANGELOG.md'
+if ((Test-Path -LiteralPath $clP2) -and $verX) {
+  $ct2 = [System.IO.File]::ReadAllText($clP2, [System.Text.Encoding]::UTF8)
+  $mmC = [regex]::Match($ct2, '(?m)^##\s*([\d.]+)\s*[—–-]')
+  if ($mmC.Success -and $mmC.Groups[1].Value -ne $verX) { [void]$fails.Add("CHANGELOG top $($mmC.Groups[1].Value) vs body $verX") }
 }
 
 Write-Output ''

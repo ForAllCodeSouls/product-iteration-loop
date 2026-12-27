@@ -61,6 +61,14 @@ if os.environ.get('PIL_QUICK'):
     if not ver: print('[FAIL] 正文找不到版本行「当前版本：x.y.z」')
     if unlisted: print('[FAIL] references 未在分工表登记：' + ', '.join(unlisted))
     if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
+    vjq = os.path.join(root, 'versions.json')
+    if os.path.exists(vjq):
+        try:
+            vvq = json.load(io.open(vjq, encoding='utf-8'))
+            if vvq.get('local') and vvq.get('vm') and vvq['local'] != vvq['vm']:
+                print(f"[WARN] 两侧版本不一致：本机 {vvq['local']} / 云主机 {vvq['vm']} —— 先同步再继续")
+        except Exception:
+            print('[WARN] versions.json 无法解析')
     os.makedirs(sd, exist_ok=True)
     io.open(sf, 'w', encoding='utf-8').write(json.dumps(
         {'version': ver, 'chars': n, 'checked_at': datetime.datetime.now().isoformat(timespec='seconds')}, ensure_ascii=False))
@@ -131,6 +139,28 @@ if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000
 allrefs = sorted(f for f in os.listdir(os.path.join(root, 'references')) if f.endswith('.md'))
 for u in allrefs:
     if 'references/' + u not in text: fails.append(f'references/{u} 未在「本技能的文件分工」登记')
+
+# 9) 两侧版本登记 + CHANGELOG 顶段版本一致性
+mvv = re.search(r'当前版本：([\d.]+)', text)
+verX = mvv.group(1) if mvv else ''
+vj = os.path.join(root, 'versions.json')
+if os.path.exists(vj):
+    try:
+        vv = json.load(io.open(vj, encoding='utf-8'))
+        lo, vm_ = vv.get('local'), vv.get('vm')
+        print(f'[INFO] versions.json local={lo} vm={vm_}')
+        if lo and vm_ and lo != vm_:
+            print(f'[WARN] 两侧版本不一致：本机 {lo} / 云主机 {vm_} —— 先同步再继续')
+    except Exception as e:
+        fails.append(f'versions.json 解析失败：{e}')
+else:
+    print('[INFO] 无 versions.json，跳过两侧版本核对')
+clp = os.path.join(root, 'CHANGELOG.md')
+if os.path.exists(clp) and verX:
+    ct2 = io.open(clp, encoding='utf-8').read()
+    mm2 = re.search(r'^##\s*([\d.]+)\s*[—–-]', ct2, re.M)
+    if mm2 and mm2.group(1) != verX:
+        fails.append(f'CHANGELOG 顶段版本 {mm2.group(1)} 与正文版本 {verX} 不一致')
 
 print()
 if fails:
