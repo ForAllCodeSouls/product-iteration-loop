@@ -93,9 +93,11 @@ function sliceSection(text, section) {
   const re = new RegExp('^#{2,4}\\s*' + esc + '\\s*$', 'm');
   const m = text.match(re);
   if (!m) return null;
+  // 用目标标题的级别再找同级或更高级标题，否则 h3 会把 h2 章节过早截断
+  const level = (m[0].match(/^#+/) || ['##'])[0].length;
   const start = m.index + m[0].length;
   const rest = text.slice(start);
-  const next = rest.search(/^#{2,4}\s/m);
+  const next = rest.search(new RegExp('^#{1,' + level + '}\\s', 'm'));
   return next === -1 ? rest : rest.slice(0, next);
 }
 

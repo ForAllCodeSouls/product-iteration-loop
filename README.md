@@ -1,6 +1,6 @@
 # product-iteration-loop
 
-> v1.12.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
+> v1.13.0 · 零依赖（Node >= 21 / PowerShell 5.1+）· 一份技能，覆盖网页 / 小程序 / 桌面 / Android / 服务端五类产品形态
 
 一个交给 AI Agent 用的「多端产品持续迭代」Skill：把「改代码 → 验证 → 交付 → 沉淀」固化成可执行的门禁流程，而不是靠临场发挥。
 
@@ -17,8 +17,9 @@
 - `scripts/suggest-track.mjs` — 跨模型建议台账（别的模型提的建议到底进没进正文，`--check` 说话）
   - `scripts/viewport-check.mjs` — 多视口访问测试（电脑 / 平板 / 手机，走 CDP 真截图）
   - `scripts/security-check.mjs` — 暴露面体检（敏感路径 / 堆栈泄露 / SPA 兜底指纹）
+- **不知道这一轮该花多少力气**：精力档位 / 额度档位四档（极省 / 省 / 标准 / 重），先定覆盖面再动手，档位不降低红线。
 - **只在自己机器上验过**：环境矩阵把 OS / 运行时版本 / 浏览器内核 / 视口 / 弱网 / 编码时区 / 权限 / 无障碍逐维列出，P0 不漏，未验必须写明。
-- **没人提问就停摆**：`references/iteration-charter-50.md` + 巡检轮指针，每次 3 条顺延推进。
+- **没人提问就停摆**：`references/iteration-charter-50.md` + 巡检轮指针，每轮 1 条做深（3 条并做容易变成 3 个半成品）。
 - **别的模型提的好建议说完就散**：`PIL-SUGGESTION` 建议块 + `references/pending-suggestions.md` 台账 + `suggest-track.mjs --check`，没落地的会被再次提醒，不会因为换了模型就丢。
 
 ## 效果图（真实截图，非 AI 生成）
