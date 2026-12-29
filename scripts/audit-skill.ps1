@@ -15,7 +15,7 @@ if ($Quick) {
   $ver = ([regex]::Match($text, '当前版本：([\d.]+)')).Groups[1].Value
   $refsQ = [regex]::Matches($text, 'references/[A-Za-z0-9._-]+\.md') | ForEach-Object { $_.Value } | Sort-Object -Unique
   $missingQ = @($refsQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
-  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs')
+  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs')
   $missQ = @($needQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
   $entriesQ = 0; $idxQ = 0
   $lpQ = Join-Path $root 'references\lessons-learned.md'
@@ -155,6 +155,16 @@ Write-Output ''
 if ($fails.Count -gt 0) {
   foreach ($f in $fails) { Write-Output "[FAIL] $f" }
   exit 1
+}
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+if ($nodeCmd) {
+  Push-Location (Join-Path $PSScriptRoot '..')
+  & node (Join-Path $PSScriptRoot 'check-charter-refs.mjs')
+  $ccExit = $LASTEXITCODE
+  Pop-Location
+  if ($ccExit -ne 0) { Write-Output '[FAIL] charter refs invalid'; exit 1 }
+} else {
+  Write-Output '[WARN] node missing, skip charter ref check'
 }
 Write-Output '[ OK ] skill audit passed'
 exit 0

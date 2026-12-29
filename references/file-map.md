@@ -20,6 +20,7 @@
 | `references/file-map.md`（本文件） | 全部文件的分工与触发条件 | 开工时读一次 |
 | `scripts/suggest-track.mjs` | 台账工具：`--list / --check / --add / --done / --reject`；有未落地退出 10 | 第 0 步附带；收到或落实建议时 |
 | `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算与余量告警、悬空引用、references 登记完整性、经验索引一致、两侧版本一致、CHANGELOG 顶段版本、未决标记 | 改完本技能后 |
+| `scripts/check-charter-refs.mjs` | 章程落点核验：50 条表里指向的章节名与 references/scripts 路径必须真实存在；由 audit 在末尾自动调用 | 改章程或改章节标题后必跑 |
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
 | `scripts/check-update.mjs` | 版本新鲜度检查：本地版本 vs GitHub 上游版本，四态（UP_TO_DATE / NEWER / LOCAL_AHEAD / UNKNOWN），24h 缓存，不可达即跳过 | 每次调用（第 0 步附带） |
