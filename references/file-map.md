@@ -14,6 +14,7 @@
 | `references/feature-backlog-catalog.md` | 候选功能方向清单与建议格式 | 需要产出下一轮建议池时 |
 | `references/iteration-charter-50.md` | 长期迭代章程 50 条的落地索引（每条：落点 + 首个动作 + 交付物）、11 条缺口收敛做法、巡检轮规则 | 无人提问时主动推进；接「长期打磨」类需求时 |
 | `references/security-checklist.md` | 网页安全加固清单：响应头、防批量扫描与枚举、认证与会话、限速反爬、输入输出与上传、暴露面与监控，每条带验法 | 任何上线/改接口/改后台的批次 |
+| `references/apple-design.md` | Apple HIG 迁移来的设计评审标准：八原则、五透镜（无障碍/平台/视觉工艺/交互/文案）、可迁移数值 token、模板感六问、报告格式；含 MIT 来源标注 | 做 UI 评审、用户说「更好看/像苹果」、判定设计是否合格时 |
 | `references/env-matrix.md` | 环境矩阵：11 个技术维度（OS / 运行时版本 / 浏览器内核 / 视口 / 网络 / 反代部署 / 编码时区 / 输入 / 权限会话 / 无障碍 / 资源）+ 10 类使用者场景，每格带炸点与验法；P0/P1/P2 分层与交付声明块模板 | 开工定覆盖范围、改样式或改部署、发版前 |
 | `references/cross-model-feedback.md` | 跨模型建议回流：`PIL-SUGGESTION` 块字段、`PIL-REMIND` 提醒块、三方分工、核验算法、维护者回填步骤 | 别的大模型提建议时；本轮要核验或落实建议时 |
 | `references/pending-suggestions.md` | 未落实建议台账（唯一清单）：`S-xxxx` 条目、状态、判定串、落实版本 | 每次调用附带核验；收到建议或落实后回填 |

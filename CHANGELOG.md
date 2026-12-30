@@ -6,6 +6,15 @@
 
 
 
+
+## 1.23.0 — 2026-12-30
+
+**类型**：MINOR（吸收外部设计标准，新增 reference）
+
+- 吸收 dickwu/apple-design-skill（MIT, Copyright (c) 2026 Peilin Wu，基于 Apple HIG 2026-12 版）：新文件 `references/apple-design.md`，只取可迁移部分——八原则先过 → 五透镜（无障碍 / 平台约定 / 视觉工艺 / 交互 / 文案）→ 报告格式，另含可落地数值 token（字号阶梯、行高、字距、间距 4~32、圆角 10/14/22、动效 0.3~0.4s、双栏断点 900px）与「是不是模板」六问（含五种泛滥样貌清单）。
+- 「按钮底色不能直接用品牌色」写成硬规则：白字压 `#007aff` 仅 4.02:1、压 `#ff3b30` 仅 3.55:1，必须先算对比度再上。
+- 正文「多端 UI、设计系统与视觉验收」加一行指针；场景速查「说更好看/更好用」一行同时指向 ui-checklist + apple-design；`references/file-map.md` 登记新文件。
+- 边界写明：非 Apple 平台只取原则与 token，不套 tab bar / sheet / SF Symbols 等组件约定。
 ## 1.22.0 — 2026-12-30
 
 **类型**：MINOR（章程落点门禁 + 逐条体检修补）
