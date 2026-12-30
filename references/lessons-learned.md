@@ -277,7 +277,7 @@
 
 - 症状：刚覆盖过技能目录，过几小时再看，`SKILL.md` 版本行退回上一版、甚至整个文件消失，但 `scripts/audit-skill.sh` 照样报 `[ OK ] 技能自检全部通过`。
 - 原因：审计只校验**这份副本内部**是否自洽（文件齐、链接通、版本行与自身 CHANGELOG 一致）；被回滚的那份自带旧版本行与旧 CHANGELOG，所以自洽，查不出来。
-- 应执行：每次同步/覆盖后立刻 `node scripts/check-update.mjs`，只有 `local vX | remote vX | up-to-date` 才算同步完成；不符就重取远端包整目录覆盖，再回读 `当前版本：` 行、数一遍文件数。
-- 验证：`check-update` 输出 local == latest；文件数与仓库一致（当前 45 个）。
+- 应执行：每次同步/覆盖后立刻 `node scripts/check-update.mjs --force`（不加 `--force` 会读到本地缓存的旧远端版本，把「刚发布完」误报成 `LOCAL_AHEAD`），只有 `local vX | remote vX | UP_TO_DATE` 才算同步完成；不符就重取远端包整目录覆盖，再回读 `当前版本：` 行、数一遍文件数。
+- 验证：`check-update` 输出 local == latest；文件数与远端包一致（用 `find . -type f -not -path './_archive/*' -not -path './docs/*' | wc -l` 与解包目录对比，不写死数字——数字会腐）。
 - 失效边界：离线、`api.github.com`/`codeload` 都不通时只能靠文件数 + 版本行人工核对，此时在交付里写明「未能验证是否为最新」。
 - 状态：已验证
