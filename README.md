@@ -61,6 +61,9 @@ references/
   env-matrix.md             环境矩阵（11 技术维度 + 10 类使用者场景，含 P0/P1/P2 与声明块）
   cross-model-feedback.md   跨模型建议回流（PIL-SUGGESTION / PIL-REMIND / 核验算法）
   pending-suggestions.md   未落实建议台账（唯一清单，S-xxxx）
+  apple-design.md           Apple HIG 迁移来的设计评审标准（八原则 / 五透镜 / 数值 token / 报告格式）
+  apple-style.css           苹果质感 token 与组件样式，整段可粘进 <style>
+  file-map.md               文件分工与触发条件（开工读一次）
   lessons-learned.md        经验库（每条含失效边界）
   iteration-charter-50.md   长期迭代章程 50 条落地表
   project-patterns.md       项目形态识别与对应策略
@@ -71,9 +74,11 @@ scripts/
   audit-skill.sh / .ps1     自检（Linux / Windows）
   check-update.mjs          版本新鲜度检查（四态，24h 缓存，不可达即跳过）
   bind-project.mjs          项目绑定 / 绑定探测（--check），让技能跨会话不被忘
-suggest-track.mjs         跨模型建议台账（--check 有未落地退出 10，--add/--done/--reject 回填）
+  suggest-track.mjs         跨模型建议台账（--check 有未落地退出 10，--add/--done/--reject 回填）
   viewport-check.mjs        多视口检查（Node >= 21，零依赖，CDP）
   security-check.mjs        安全体检（Node >= 21，零依赖）
+  contrast.mjs              WCAG 对比度实算（半透明自动叠加，不达标退出 10）
+  check-charter-refs.mjs    章程落点核验（章节名与文件必须真实存在，由 audit 自动调用）
   vp-fixtures/              三态夹具（不安全 / 加固 / SPA 兜底）
 ```
 

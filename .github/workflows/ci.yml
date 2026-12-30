@@ -22,3 +22,15 @@ jobs:
             if ($err.Count) { Write-Host "FAIL $f"; $err | ForEach-Object { Write-Host $_.Message }; $bad = 1 }
           }
           if ($bad) { exit 1 }
+      - name: node syntax
+        run: |
+          for f in scripts/*.mjs; do
+            node --check "$f" || exit 1
+          done
+
+      - name: contrast selftest
+        run: |
+          node scripts/contrast.mjs --fg "#ffffff" --bg "#0071ec"
+          if node scripts/contrast.mjs --fg "#ffffff" --bg "#007aff"; then
+            echo "expected 4.02:1 to FAIL against 4.5"; exit 1
+          fi

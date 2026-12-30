@@ -82,9 +82,9 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 
 `SKILL.md` 只放工作流、门禁、判断标准和禁止事项；清单、案例、细则放 `references/`，按需读取。
 
-- 全部文件（13 个 references、7 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
+- 全部文件（14 个 references + 1 个样式资产、9 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.25.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.26.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -173,6 +173,9 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | 日志脱敏、告警分级、可观测性 | 验 | 「性能、稳定性与数据安全」 |
 | 多端适配、深色模式、真机验收 | 做+验 | 「多端差异」+「环境矩阵」+ `references/ui-checklist.md` |
 | 版本 / 系统 / 浏览器内核差异导致行为不同 | 验 | 「环境矩阵」 |
+| 桌面正常、手机上或真机上不对（打不开 / 空白 / 样式乱） | 验 | 真机走 `references/lessons-learned.md` 真机验证那条 + `scripts/viewport-check.mjs`；桌面 headless 结论不能替代真机 |
+| 对比度 / 字号 / 点按区域不达标，或要做无障碍评审 | 验 | `references/apple-design.md` 第二、七节 + `node scripts/contrast.mjs --fg … --bg …` 实算 |
+| 证书 / 域名 / 反向代理 / 跨域 / 内网穿透 | 交付发布 | `references/env-matrix.md` 部署维度 + `references/security-checklist.md` 响应头与暴露面 |
 | 一次要动好几个模块或多个项目并行 | 交付发布 | 「批次边界」先拆批 |
 | 没人提问、让我自己找活 | 巡检 | 「无人提问时的主动推进」 |
 | 只贴一段报错或一张截图，没说要求 | 修 / 做 | 先按内容判形态，缺关键信息才问 |

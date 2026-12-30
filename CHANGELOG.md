@@ -9,6 +9,21 @@
 
 
 
+
+## 1.26.0 — 2026-12-30
+
+**类型**：MINOR（全盘体检修错 + 补缺口）
+
+体检发现并修掉的错：
+- **正文数字过期**：第 85 行写「13 个 references、7 个 scripts」，实际已是 14 个 md + 1 个样式资产、9 个脚本 —— 这类断言 audit 不管、章程核验也不管，只能人工核。
+- **README 目录树漏件**：`apple-design.md`、`apple-style.css`、`file-map.md`、`contrast.mjs`、`check-charter-refs.mjs` 都没列，且 `suggest-track.mjs` 那行缩进错位（看起来像不在 scripts/ 下）。
+- **基线只在 `--quick` 时刷新**：全量审计不写 `_state/last-call.json`，导致「跑一次全量 → 下次 quick 误报 `[NEW] 版本已从旧版变为新版`」。两份脚本的全量路径都补了写基线（ps1 直接写、sh 走独立 python 段，不碰原有 heredoc）。
+
+补的缺口：
+- `references/ui-checklist.md` 加反向指针：读清单的人不知道有 `apple-design.md` 的数值标准与 `contrast.mjs`，现在头部一行写明，并声明「标准冲突时数字以那份为准」。
+- 场景速查补 3 行：桌面正常但真机上不对（headless 结论不能替代真机）、对比度/字号/点按区不达标要做无障碍评审、证书域名反代跨域内网穿透。
+- CI 加两步：`node --check` 遍历所有 `scripts/*.mjs`（语法错在推送时就拦），`contrast.mjs` 自测（`#0071ec` 必须 PASS、`#007aff` 必须 FAIL）。
+- `.gitignore` 补 `vp-report/`、`vp-out/`（视口检查的默认输出目录，之前会混进仓库）。
 ## 1.25.0 — 2026-12-30
 
 **类型**：MINOR（新增可复用样式资产）

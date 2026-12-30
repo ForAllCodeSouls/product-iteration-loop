@@ -166,5 +166,15 @@ if ($nodeCmd) {
 } else {
   Write-Output '[WARN] node missing, skip charter ref check'
 }
+
+# 全量审计也刷新基线，避免下次 --quick 误报 [NEW]（与 quick 分支一致）
+$skillRootF = Join-Path $PSScriptRoot '..'
+$sdF = Join-Path $skillRootF '_state'
+if (-not (Test-Path -LiteralPath $sdF)) { New-Item -ItemType Directory -Force -Path $sdF | Out-Null }
+$mF = Select-String -LiteralPath (Join-Path $skillRootF 'SKILL.md') -Pattern '当前版本：([0-9]+\.[0-9]+\.[0-9]+)' | Select-Object -First 1
+if ($mF) {
+  ([ordered]@{ version = $mF.Matches[0].Groups[1].Value; chars = $n; checked_at = (Get-Date).ToString('s') } | ConvertTo-Json) |
+    Set-Content -LiteralPath (Join-Path $sdF 'last-call.json') -Encoding UTF8
+}
 Write-Output '[ OK ] skill audit passed'
 exit 0

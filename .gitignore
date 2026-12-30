@@ -3,3 +3,5 @@ _archive/
 node_modules/
 *.log
 .DS_Store
+vp-report/
+vp-out/

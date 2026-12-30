@@ -180,4 +180,19 @@ if command -v node >/dev/null 2>&1; then
 else
   echo '[WARN] node missing, skip charter ref check'
 fi
+# 全量审计也刷新基线，避免下次 --quick 误报 [NEW]（与 --quick 分支一致）
+python3 - <<'PYEOF'
+import json, os, re, io, datetime
+try:
+    root = os.getcwd()
+    t = io.open(os.path.join(root, 'SKILL.md'), encoding='utf-8').read()
+    m = re.search(r'当前版本：(\d+\.\d+\.\d+)', t)
+    d = os.path.join(root, '_state')
+    os.makedirs(d, exist_ok=True)
+    io.open(os.path.join(d, 'last-call.json'), 'w', encoding='utf-8').write(json.dumps(
+        {'version': m.group(1) if m else None, 'chars': len(t),
+         'checked_at': datetime.datetime.now().isoformat(timespec='seconds')}, ensure_ascii=False))
+except Exception:
+    pass
+PYEOF
 exit $fail
