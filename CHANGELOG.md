@@ -8,6 +8,15 @@
 
 
 
+
+## 1.25.0 — 2026-12-30
+
+**类型**：MINOR（新增可复用样式资产）
+
+- 新增 ``references/apple-style.css``：取自 `dickwu/apple-design-skill` 的 ``assets/apple-style.css``（MIT, Copyright (c) 2026 Peilin Wu），整段可直接粘进单文件页面的 ``<style>``，含浅色 / ``prefers-color-scheme`` 深色 / ``[data-theme]`` 预览三套 token、字号阶梯（rem）、圆角与间距变量、``.glass`` 浮层、组件样式。
+- 与原文件差异仅一处：剥除葡语注释（换成中文头部说明），**所有数值原样保留**、未做任何改写；花括号 81/81 平衡。
+- 用 ``scripts/contrast.mjs`` 复核 12 组关键色对（浅深两套的正文 / 次要 / 占位符 / 强调文字 / 白压强调按钮 / 白压危险按钮）：全部 ≥4.5:1，最低 4.55（浅色白压 ``#de332a``）、4.58（深色白压 ``#d83b31``）。
+- ``references/apple-design.md`` 第六节标注它是复制起点；``file-map.md`` 登记。
 ## 1.24.0 — 2026-12-30
 
 **类型**：MINOR（补 web 起步骨架 + 新增对比度脚本）
