@@ -84,7 +84,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 
 - 全部文件（14 个 references + 1 个样式资产、9 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.27.2（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.28.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -586,25 +586,12 @@ node scripts/viewport-check.mjs <url> --out vp-report --light-only
 
 ## 安全加固与暴露面收敛
 
-网页、管理后台、API 服务上线或改动路由、错误处理、静态资源目录时，默认按本节收敛暴露面。**批量扫描靠的是差异信号**——路径是否存在、什么版本、错误页长什么样、有没有目录列表——把它们抹平，扫描成本就上去了。完整清单与逐条验法见 `references/security-checklist.md`。
+网页、管理后台、API 服务上线，或改动路由、错误处理、静态资源目录时，按 `references/security-checklist.md` 走一遍：逐条做法与验法、限速与反爬、输入输出与上传、判级口径（FAIL/WARN/OK）、一轮安全批次的固定步骤都在那份，正文不重复抄。
 
-- **先跑体检再动手**：`node scripts/security-check.mjs http://127.0.0.1:8787`（外部域名必须显式 `--allow-host`）。默认只放行本机与内网，**只许对自己开发或已获授权的站点执行**，对第三方站点做探测属于攻击行为，一律不做。
-- **安全头一次配齐**：CSP（禁 `unsafe-inline`/`unsafe-eval`）、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY` 或 CSP `frame-ancestors 'none'`、Referrer-Policy、Permissions-Policy，HTTPS 站点加 HSTS；Cookie 加 `HttpOnly` + `SameSite` + `Secure`。
-- **错误统一、颗粒度收紧**：404/401/403/500 同一模板、同一文案量级；不区分「用户不存在」与「密码错误」；堆栈、SQL、绝对路径、内部主机名、库版本只进服务端日志，对外只给归类人话 + 请求 ID。
-- **catch-all 要可控**：前端路由兜底只匹配已知前缀（`/app/*`），`/api/*` 未知接口和随机路径必须 404；不要为省事让任意路径都返回 200 首页，那等于告诉扫描器「处处存在」。
-- **敏感文件不出网**：`.git/`、`.env`、`.svn/`、`.DS_Store`、`*.bak|*.sql|*.zip|*.map|*.log`、`node_modules/`、备份目录必须在 Web 根之外或规则拒绝；关目录列表（Nginx `autoindex off`、Apache `Options -Indexes`）。
-- **默认页与示例清干净**：`phpinfo.php`、`server-status`、未鉴权的 `/actuator`、`/swagger`、`/api/docs`、`/debug`、示例账号与测试数据一律移除。
-- **指纹收敛**：关 `server_tokens`、删 `X-Powered-By`/`X-AspNet-Version`，构建产物别留版本注释；`robots.txt` 不列内部路径（那是给扫描器发地图）。
-- **登录与限速**：失败次数按账号 + IP + 设备三维计数，渐进延迟 → 验证码 → 锁定；密码用 argon2id/bcrypt（cost ≥ 10）+ 独立盐，禁自实现哈希；会话 ID 登录成功后更换；敏感接口单独更低阈值，全局有并发上限、请求体上限与三级超时。
-- **越权与上传**：按钮隐藏不算权限，服务端按身份 + 资源归属逐次校验；上传做扩展名 + MIME + 魔数三重校验、随机重命名、存 Web 根外、禁执行。
-- **管理入口别用高频词**：`/admin`、`/manage` 这类字典首选项改成独立域名、随机前缀或前置鉴权，并配单独限速与诱饵路径告警。
-- **交付必须写清**：跑了哪些项、结果、未测项（爆破、越权、上传、CSRF、SSRF 需手工）与原因、遗留风险与优先级；脚本产物 `sec-report/report.md` 一起存档，修完重跑。
-
-判级口径：**FAIL** = 敏感路径或 `.git`/`.env`/备份文件可读、目录列表可枚举、错误页泄露堆栈或绝对路径、CORS 通配带凭证、必需安全头缺失、HTTPS 缺 HSTS；**WARN** = 可选头缺失、版本指纹暴露、Cookie 属性不全、robots 列内部路径、未见限速、401/403 暴露路径存在性。SPA 兜底与真实泄露由脚本按正文指纹区分，不算泄露，但会记一条 INFO 提示收敛 catch-all。
-
-脚本自测（改完脚本必跑）：`node scripts/vp-fixtures/serve.mjs scripts/vp-fixtures/insecure-site 18788` 起夹具后体检必须 FAIL（≥8 项）；`serve.mjs scripts/vp-fixtures/hardened-site 18789 --safe` 必须 FAIL 0；再加 `--spa` 必须 FAIL 0 且不误报敏感路径。三种结论不一致说明判定逻辑已漂移。
-
-
+- **先跑体检**：`node scripts/security-check.mjs http://127.0.0.1:8787`（外部域名必须显式 `--allow-host`）。默认只放行本机与内网；**只对自己的或已获授权的站点执行**，对第三方站点做探测属攻击行为，一律不做。
+- **想清楚批量扫描的钱花在哪**：扫描器靠差异信号吃饭——路径在不在、版本号多少、错误页长什么样、目录能不能枚举。把这些抹平比加 WAF 便宜，也先于 WAF。
+- **交付要写清未测项**：爆破、越权、上传、CSRF、SSRF 这几类是手工的，脚本测不到；漏写等于宣称全覆盖。遗留风险按优先级列，别只写「无风险」。
+- **脚本自测（动过脚本必跑）**：`node scripts/vp-fixtures/serve.mjs scripts/vp-fixtures/insecure-site 18788` 起夹具后体检必须 FAIL ≥8 项；`hardened-site 18789 --safe` 必须 FAIL 0；加 `--spa` 仍 FAIL 0 且不误报敏感路径。三种结论不一致说明判定逻辑已漂移。
 ## 前后端契约与可维护性
 
 - 接口字段、枚举、错误码、时间格式、分页结构、排序规则、空值含义和单位必须在代码或文档中保持一致；客户端不要猜测后端字段，后端不要返回不稳定的内部结构。
