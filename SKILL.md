@@ -84,7 +84,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 
 - 全部文件（14 个 references + 1 个样式资产、9 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.26.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.27.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -176,6 +176,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | 桌面正常、手机上或真机上不对（打不开 / 空白 / 样式乱） | 验 | 真机走 `references/lessons-learned.md` 真机验证那条 + `scripts/viewport-check.mjs`；桌面 headless 结论不能替代真机 |
 | 对比度 / 字号 / 点按区域不达标，或要做无障碍评审 | 验 | `references/apple-design.md` 第二、七节 + `node scripts/contrast.mjs --fg … --bg …` 实算 |
 | 证书 / 域名 / 反向代理 / 跨域 / 内网穿透 | 交付发布 | `references/env-matrix.md` 部署维度 + `references/security-checklist.md` 响应头与暴露面 |
+| 技能文件莫名变少、版本号退回旧版、审计却说没问题 | 验 | `references/lessons-learned.md` 第 28 条 + `node scripts/check-update.mjs`（审计只查自洽，不查是否最新） |
 | 一次要动好几个模块或多个项目并行 | 交付发布 | 「批次边界」先拆批 |
 | 没人提问、让我自己找活 | 巡检 | 「无人提问时的主动推进」 |
 | 只贴一段报错或一张截图，没说要求 | 修 / 做 | 先按内容判形态，缺关键信息才问 |
