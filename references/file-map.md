@@ -24,6 +24,7 @@
 | `scripts/check-charter-refs.mjs` | 章程落点核验：50 条表里指向的章节名与 references/scripts 路径必须真实存在；由 audit 在末尾自动调用 | 改章程或改章节标题后必跑 |
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
+| `scripts/contrast.mjs` | 对比度实算（WCAG 2.1，零依赖）：`--fg/--bg` 单对或 `--pairs` 批量，半透明前景自动叠加，不达标退出 10 | 任何要报「4.5:1 达标没」的 UI 批次 |
 | `scripts/check-update.mjs` | 版本新鲜度检查：本地版本 vs GitHub 上游版本，四态（UP_TO_DATE / NEWER / LOCAL_AHEAD / UNKNOWN），24h 缓存，不可达即跳过 | 每次调用（第 0 步附带） |
 | `scripts/bind-project.mjs` | 项目绑定：写 `.pil-state.json` + `AGENTS.md` 托管区块，让「这个项目在用本技能」跨会话不丢；`--check` 只读探测 | 每个项目绑一次；之后每轮 `--check` |
 | `versions.json` | 两侧版本登记：`local`（Windows 本机）/ `vm`（云主机），两侧不一致时审计告警 | 每次发布或同步后更新 |

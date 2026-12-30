@@ -33,7 +33,7 @@ if os.environ.get('PIL_QUICK'):
     ver = m.group(1) if m else ''
     refs = sorted(set(re.findall(r'references/[A-Za-z0-9._-]+\.md', text)))
     missing = [r for r in refs if not os.path.exists(os.path.join(root, r))]
-    need = ['scripts/audit-skill.sh', 'scripts/audit-skill.ps1', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs']
+    need = ['scripts/audit-skill.sh', 'scripts/audit-skill.ps1', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs']
     miss = [r for r in need if not os.path.exists(os.path.join(root, r))]
     lp = os.path.join(root, 'references', 'lessons-learned.md')
     entries = idx = 0
