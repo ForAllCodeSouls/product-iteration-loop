@@ -112,7 +112,9 @@ let status, latest = null;
 if (remote) {
   latest = remote.version;
   const d = cmp(latest, local);
-  status = d > 0 ? 'NEWER' : d === 0 ? 'UP_TO_DATE' : 'LOCAL_AHEAD';
+  // 走 raw 兜底说明 api 已被限速/不可达；raw 有分钟级 CDN 缓存，读到旧版是常态，
+  // 不能直接判成「本地超前」，否则刚发布完就会被误报有未发布改动。
+  status = d > 0 ? 'NEWER' : d === 0 ? 'UP_TO_DATE' : (remote.source === 'raw' ? 'LOCAL_AHEAD_RAW' : 'LOCAL_AHEAD');
   if (!fromCache) saveCache({ checkedAt: new Date().toISOString(), latest, source: remote.source, local });
 } else {
   status = 'UNKNOWN';
@@ -129,6 +131,8 @@ if (asJson) {
     console.log(`[NEXT]  远端有 v${latest}，更新：powershell -ExecutionPolicy Bypass -File .\\update.ps1（仅安装用 install.ps1）`);
   } else if (status === 'UNKNOWN') {
     console.log('[NEXT]  GitHub 不可达，本次跳过；不影响任何门禁，下轮或 24h 后自动重试');
+  } else if (status === 'LOCAL_AHEAD_RAW') {
+    console.log('[NEXT]  raw 兜底读到旧版（api 被限速时的正常现象）：大概率只是 CDN 缓存滞后，等 1-2 分钟用 --force 再跑；仍是旧版才算「有未发布改动」');
   } else if (status === 'LOCAL_AHEAD') {
     console.log('[NEXT]  本地比远端新，说明有未发布改动，发布前先确认 CHANGELOG');
   }
