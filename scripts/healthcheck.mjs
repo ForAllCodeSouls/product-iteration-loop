@@ -64,6 +64,19 @@ if (online) {
   steps.push({ name: '版本核对', code: 0, note: '跳过（加 --online 才联网）', ms: 0, hard: false, skip: true });
 }
 
+// 5) 内容漂移：只比版本号会漏掉「正文改了一侧没同步」，这里逐文件比字节。联网才跑，参考项。
+if (online) {
+  const r = run(process.execPath, [path.join(root, 'scripts', 'check-drift.mjs')]);
+  const lines = r.out.split('\n').map((l) => l.trim()).filter(Boolean);
+  const brief = r.code === 0
+    ? lines.filter((l) => l.startsWith('[OK]')).pop() || ''
+    : lines.filter((l) => l.startsWith('[DIFF]') || l.startsWith('[LOCAL-ONLY]') || l.startsWith('[REMOTE-ONLY]')).slice(0, 2).join('；');
+  const skipLine = lines.find((l) => l.startsWith('[SKIP]'));
+  steps.push({ name: '内容漂移', code: r.code, note: (skipLine || brief).slice(0, 80), ms: r.ms, hard: false, skip: !!skipLine });
+} else {
+  steps.push({ name: '内容漂移', code: 0, note: '跳过（加 --online 才联网）', ms: 0, hard: false, skip: true });
+}
+
 const mark = (s) => (s.skip ? '跳过' : s.code === 0 ? '通过' : s.hard ? '失败' : '参考');
 const width = Math.max(...steps.map((s) => s.name.length));
 

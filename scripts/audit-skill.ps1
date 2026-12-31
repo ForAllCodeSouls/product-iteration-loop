@@ -18,7 +18,7 @@ if ($Quick) {
   $ver = ([regex]::Match($text, '当前版本：([\d.]+)')).Groups[1].Value
   $refsQ = [regex]::Matches($text, 'references/[A-Za-z0-9._-]+\.md') | ForEach-Object { $_.Value } | Sort-Object -Unique
   $missingQ = @($refsQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
-  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs')
+  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs', 'scripts/check-drift.mjs')
   $missQ = @($needQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
   $entriesQ = 0; $idxQ = 0
   $lpQ = Join-Path $root 'references\lessons-learned.md'
