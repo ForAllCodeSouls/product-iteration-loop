@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+// 一页体检单：把发布前的四件事串成一条命令跑完，输出一张表。
+// 为什么要有：四个门禁分散在几条命令里（audit / gate-coverage / gate-selftest / check-update），
+// 每次发布我都得记着跑哪几个，漏一个就是「以为检查过了」。这里合成一条，跑完只看表。
+// 用法：
+//   node scripts/healthcheck.mjs            # 审计(全量) + 守护 + 自检（离线，约 1 分钟）
+//   node scripts/healthcheck.mjs --quick    # 审计换成快速版（约 30 秒）
+//   node scripts/healthcheck.mjs --online   # 追加 check-update 联网核对版本（参考项，不影响退出码）
+// 退出码：0 全部通过；1 有硬门禁不过。
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const isWin = process.platform === 'win32';
+const argv = process.argv.slice(2);
+const quick = argv.includes('--quick');
+const online = argv.includes('--online');
+
+const run = (cmd, args) => {
+  const t0 = Date.now();
+  const r = spawnSync(cmd, args, { cwd: root, encoding: 'utf8' });
+  const out = ((r.stdout || '') + (r.stderr || '')).trim();
+  return { code: r.error ? 2 : r.status, out, ms: Date.now() - t0 };
+};
+
+const steps = [];
+
+// 1) 审计：完整性 + 版本一致 + 结构门禁
+{
+  const r = isWin
+    ? run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts', 'audit-skill.ps1')].concat(quick ? ['-Quick'] : []))
+    : run('bash', [path.join(root, 'scripts', 'audit-skill.sh')].concat(quick ? ['--quick'] : []));
+  const line = r.out.split('\n').filter((l) => /^\[(OK|FAIL| OK )\]/.test(l.trim())).pop() || r.out.split('\n').pop();
+  steps.push({ name: quick ? '审计（快速）' : '审计（全量）', code: r.code, note: (line || '').trim(), ms: r.ms, hard: true });
+}
+
+// 2) 门禁基线守护：校验清单没被削弱、.sh 没混进 CR
+{
+  const r = run(process.execPath, [path.join(root, 'scripts', 'gate-coverage.mjs')]);
+  const line = r.out.split('\n').filter((l) => l.includes('[FAIL]') || l.includes('[ OK ]')).pop() || '';
+  steps.push({ name: '门禁基线守护', code: r.code, note: (line || '').trim(), ms: r.ms, hard: true });
+}
+
+// 3) 门禁自检：造错验证审计与守护真拦得住
+{
+  const r = run(process.execPath, [path.join(root, 'scripts', 'gate-selftest.mjs')]);
+  const line = r.out.split('\n').filter((l) => l.includes('门禁自检通过') || l.includes('没拦住')).pop() || '';
+  steps.push({ name: '门禁自检', code: r.code, note: (line || '').trim(), ms: r.ms, hard: true });
+}
+
+// 4) 版本核对：联网才跑，只作参考（push 前出现 LOCAL_AHEAD 属正常）
+if (online) {
+  const r = run(process.execPath, [path.join(root, 'scripts', 'check-update.mjs'), '--force']);
+  const line = r.out.split('\n').find((l) => l.includes('[CHECK]') || l.includes('[NEXT]')) || '';
+  steps.push({ name: '版本核对', code: r.code, note: (line || '').trim(), ms: r.ms, hard: false });
+} else {
+  steps.push({ name: '版本核对', code: 0, note: '跳过（加 --online 才联网）', ms: 0, hard: false, skip: true });
+}
+
+const mark = (s) => (s.skip ? '跳过' : s.code === 0 ? '通过' : s.hard ? '失败' : '参考');
+const width = Math.max(...steps.map((s) => s.name.length));
+
+console.log('');
+console.log('步骤'.padEnd(width + 2) + '| 结果 | 耗时   | 备注');
+console.log('-'.repeat(width + 2) + '+------+--------+------');
+for (const s of steps) {
+  const dur = s.skip ? '  -   ' : (s.ms / 1000).toFixed(1) + 's';
+  console.log(s.name.padEnd(width + 2) + '| ' + mark(s).padEnd(4) + ' | ' + dur.padEnd(6) + ' | ' + s.note.slice(0, 80));
+}
+
+const failed = steps.filter((s) => s.hard && s.code !== 0);
+if (failed.length) {
+  console.log('');
+  console.log('[FAIL] ' + failed.map((s) => s.name).join('、') + ' 没过，先修再发布。');
+  process.exit(1);
+}
+console.log('');
+console.log('[ OK ] 体检通过：硬门禁全过。');

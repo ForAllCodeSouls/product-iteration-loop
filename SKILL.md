@@ -22,6 +22,7 @@ bash scripts/audit-skill.sh --quick                                        # Lin
 node scripts/check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
 node scripts/gate-selftest.mjs                                           # 发布前：造错验证审计真拦得住（约 15 秒）
 node scripts/gate-coverage.mjs                                           # 发布前：校验点/用例数没被削弱的基线守护（约 1 秒）
+node scripts/healthcheck.mjs                                             # 发布前体检：审计+守护+自检一条命令跑完，出一张表（约 1 分钟，慢可加 --quick）
 node scripts/bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
 node scripts/suggest-track.mjs --check                                     # 未落实的跨模型建议（有则本轮提醒一次）
 ```
@@ -88,7 +89,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 → `references/gate-registry.md`；低于基线时 `scripts/gate-coverage.mjs` 会 FAIL。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.30.9（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.31.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
