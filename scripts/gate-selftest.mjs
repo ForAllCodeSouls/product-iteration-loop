@@ -4,6 +4,7 @@
 // 每个用例都从干净副本重新开始，用例之间不会互相污染。
 // 用法：node scripts/gate-selftest.mjs        （CI 与发布前跑一次，约 12 秒）
 // 退出码：0 所有造错都被拦住；1 有门禁漏判；2 环境问题（找不到 bash/powershell）
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -67,6 +68,21 @@ function runHealthcheck() {
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 }
 
+// 造错必须真的改到文件：锚点一旦失效（要替换的字符串不存在），mutate 会静默什么都不做，
+// 审计当然通过，用例就被记成「漏判」——再往下有人会去改审计来「修好」它。这里用整棵树的哈希兜住。
+function hashTree(dir) {
+  const h = crypto.createHash('sha256');
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const abs = path.join(d, e.name);
+      if (e.isDirectory()) walk(abs);
+      else h.update(path.relative(dir, abs)).update(fs.readFileSync(abs));
+    }
+  };
+  walk(dir);
+  return h.digest('hex');
+}
+
 const cases = [];
 function addCase(name, mutate, expectFail, target) {
   cases.push({ name, mutate, expectFail, target: target || 'audit' });
@@ -128,12 +144,15 @@ const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 let bad = 0;
 for (const c of cases) {
   copyTree();
+  const before = hashTree(tmp);
   let mutateError = '';
   try {
     c.mutate();
   } catch (e) {
     mutateError = String(e && e.message);
   }
+  // 必须在跑审计**之前**取哈希：审计自己会往 _state 写基线文件，跑完再比就永远「有变化」
+  const touched = hashTree(tmp) !== before;
   const res = c.target === 'coverage' ? runCoverage() : c.target === 'healthcheck' ? runHealthcheck() : runAudit();
   // 只有真的缺依赖才算跳过：审计脚本语法被改坏、直接崩掉这类硬故障必须算失败，
   // 否则写坏的脚本会被当成「环境缺依赖」悄悄放行（本轮真踩到：sh 里混进 CR 导致语法错，9 条用例全绿）。
@@ -142,11 +161,12 @@ for (const c of cases) {
     continue;
   }
   const caught = res.code !== 0;
-  const ok = mutateError ? false : caught === c.expectFail;
+  const stall = c.expectFail && !touched && !mutateError;
+  const ok = mutateError || stall ? false : caught === c.expectFail;
   if (!ok) bad++;
-  const verdict = c.expectFail ? (caught ? '拦住' : '漏判') : (caught ? '误报' : '通过');
+  const verdict = stall ? '造错没落地（锚点失效）' : c.expectFail ? (caught ? '拦住' : '漏判') : (caught ? '误报' : '通过');
   console.log(`[${ok ? 'OK' : 'FAIL'}] ${c.name} → ${verdict}（${LABEL[c.target] || '审计'}退出码 ${res.code}）`);
-  if (!ok || (c.expectFail && !caught)) console.log(res.out.trim().split('\n').slice(0, 6).map((l) => '       ' + l).join('\n'));
+  if (!ok || (c.expectFail && !caught && !stall)) console.log(res.out.trim().split('\n').slice(0, 6).map((l) => '       ' + l).join('\n'));
 }
 
 dropTmp();
