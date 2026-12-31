@@ -14,6 +14,8 @@
 内容漂移 check-drift     → 本地 vs 远端逐文件字节
 ```
 
+第五道半（只在 CI）：`node scripts/parity-check.mjs` 同一份错让 `.sh` 与 `.ps1` 各判一次，退出码必须相同——两侧各绿各的、偏差没人看得见，只有同时有 bash 与 PowerShell 的机器能证。
+
 同一张表在 `.github/workflows/ci.yml` 里也跑一遍（`healthcheck --online`）。逐条跑和一页跑不是一回事：顺序、接口、退出码汇总都可能错，只有 CI 里这张表能证明「我手工发布时跑的确实是同一条链」。
 
 ## 五道门的分工

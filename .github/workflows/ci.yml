@@ -39,6 +39,10 @@ jobs:
       # 跑的确实是同一条链。版本核对/内容漂移是参考项，CDN 延迟不会把 CI 弄红。
       - name: healthcheck（一页体检单）
         run: node scripts/healthcheck.mjs --online
+      # 两侧判定对照：同一份错，.sh 与 .ps1 必须同判。Windows 只跑 .ps1、Linux 只跑 .sh，
+      # 两边各绿各的会掩盖「一边拦一边放行」，ubuntu runner 同时有 bash 与 pwsh，是唯一能真跑的地方。
+      - name: 两侧判定对照（bash vs pwsh）
+        run: node scripts/parity-check.mjs
       - name: contrast selftest
         run: |
           node scripts/contrast.mjs --fg "#ffffff" --bg "#0071ec"

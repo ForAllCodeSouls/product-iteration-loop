@@ -1,3 +1,10 @@
+## 1.31.14 — 2027-01-01
+
+- 新增 `scripts/parity-check.mjs`：两侧判定对照。把技能复制到临时目录，造 6 种已知错（版本不一致 / CHANGELOG 顶段 / 正文伪参数 / 纪律表坏 id / 必检脚本缺失 / 干净副本对照），`.sh` 与 `.ps1` 各跑一遍全量审计，**退出码必须相同**；缺 bash 或 PowerShell 的环境打 `[SKIP]` 退 0，不当失败。
+- 动机：CI 只在 Linux 跑 `.sh`，Windows 上只跑 `.ps1`，两边各跑各的、各绿各的——「同一份错一边拦一边放行」这种偏差到今天为止没人看得见。真正的对照只能在同时具备 bash 与 PowerShell 的机器上做，而 GitHub 的 ubuntu runner 两者都预装，所以这道门进 CI 硬判、本机与云主机跳过。
+- 报错文案只做参考比对（`[WARN]` 不阻断）：两侧措辞本来会漂，当硬门禁会天天误报；硬判的只有「拦 / 放」这个结论。
+- `parity-check.mjs` 同时进两份审计脚本的必检脚本清单（13 → 14 个），`gate-coverage` 的清单一致性、file-map、gate-chain（记为「第五道半，只在 CI」）、rule-coverage 四处登记同步。
+
 ## 1.31.13 — 2027-01-01
 
 - `gate-coverage.mjs` 新增第 7 项「编码守护」：含中文的 `.ps1` 必须带 UTF8 BOM（PowerShell 5.1 会按 GBK 读成乱码并把整份脚本写崩）、其余文本文件不许带 BOM（`.sh` 多 BOM 会让 `#!/bin/bash` 失效）。扫 `scripts`/`references`/`docs`/`.github`/根目录，跳过 `.git`、`node_modules`、`_state`、`_archive`、`sec-report`。

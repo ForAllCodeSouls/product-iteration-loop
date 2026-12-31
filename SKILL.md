@@ -24,6 +24,7 @@ node scripts/gate-selftest.mjs                                           # 发�
 node scripts/gate-coverage.mjs                                           # 发布前：校验点/用例数没被削弱的基线守护（约 1 秒）
 node scripts/healthcheck.mjs                                             # 发布前体检：审计+守护+自检一条命令跑完，出一张表（约 1 分钟，慢可加 --quick；--online 追加版本核对与内容漂移）
 node scripts/check-drift.mjs                                             # 只比一个：本机目录 vs GitHub 权威源逐文件比字节，查「改了一侧没同步」
+node scripts/parity-check.mjs                                            # 两侧判定对照：同一份错 .sh 与 .ps1 必须同判（缺 bash 或 PowerShell 的机器打 SKIP；CI 的 Linux runner 两者都有，是真正跑得起来的地方）
 node scripts/bind-project.mjs --check                                      # 本项目是否已绑定（见下节）
 node scripts/suggest-track.mjs --check                                     # 未落实的跨模型建议（有则本轮提醒一次）
 ```
@@ -86,13 +87,13 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 
 `SKILL.md` 只放工作流、门禁、判断标准和禁止事项；清单、案例、细则放 `references/`，按需读取。
 
-- 全部文件（21 个 references + 1 个样式资产、13 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
+- 全部文件（21 个 references + 1 个样式资产、14 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 → `references/gate-registry.md`；低于基线时 `scripts/gate-coverage.mjs` 会 FAIL。
 - 五道门各自拦什么、拦不住什么、红灯先信哪一行（接手必读） → `references/gate-chain.md`。
 - 每条硬规矩是机器拦的还是只能靠人（加规矩/加校验前必看） → `references/rule-coverage.md`。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.31.13（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.31.14（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 

@@ -29,6 +29,7 @@
 | 校验清单只增不减、两份脚本一致 | `case:gate-coverage` | 删校验、删用例会被基线守护拦下 |
 | 新加的校验必须造得出失败 | `case:gate-selftest` | 「加了门却从没红过」等于没加 |
 | 含中文的 `.ps1` 必须带 UTF8 BOM，其余文本不许带 BOM，`.sh` 只许 LF | `case:gate-coverage` | BOM 丢一次就整份脚本崩、`.sh` 多 BOM 就 shebang 失效，本机跑不出来只能静态体检 |
+| `.sh` 与 `.ps1` 对同一份错必须给出同一结论 | `case:parity-check` | 两侧各跑各的会掩盖「一边拦一边放行」，只有同时有 bash 与 PowerShell 的机器能对照，所以只在 CI 硬判 |
 | 每条校验都必须在纪律表里有对应规矩 | `check:rule-coverage` | 加了门却没人知道该守什么，等于隐形门；反向也拦「规矩写了没人查」 |
 
 ## 二、只能靠人（`manual`）——写清为什么机器拦不住
