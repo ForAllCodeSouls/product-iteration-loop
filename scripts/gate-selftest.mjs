@@ -183,6 +183,11 @@ addCase('sh 里命令被写进注释', () => {
   if (withComment === glued) throw new Error('造错锚点失效：没找到 NEED_SCRIPTS 行');
   fs.writeFileSync(p, withComment);
 }, true, 'coverage');
+// 登记反向核对：往 scripts/ 里塞一个文件却不改 file-map.md，守护必须报出来。
+// 这条以前没人管——「加了文件没登记」是纯手工维护里最容易漏的一步。
+addCase('多了一个没登记的脚本', () => {
+  fs.writeFileSync(path.join(tmp, 'scripts', 'orphan-tool.mjs'), '// 故意多出来的文件\n');
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

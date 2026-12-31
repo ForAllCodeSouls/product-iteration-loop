@@ -1,3 +1,10 @@
+## 1.31.19 — 2027-01-01
+
+- 新增 `scripts/check-registry.mjs`：登记反向核对。以前所有跟 `file-map.md` 有关的校验方向都是反的（「清单里的东西存不存在」），于是新加脚本忘了登记、删了文件留着旧行，谁都不报。现在按磁盘扫：每个 `scripts/` 与 `references/` 文件必须在 file-map 有行，file-map 里写的路径也必须真实存在。
+- `gate-coverage.mjs` 新增第 10 项守护调用它（硬门禁）；第 9 项「CI 两侧覆盖」的提示语改成不写死用例条数。
+- 必检脚本 14 → 15（`.ps1` 的 `$needQ`、`.sh` 的 `NEED_SCRIPTS` 两行分别改，不合并）。
+- `gate-selftest.mjs` 第 21 条用例「多了一个没登记的脚本」（往临时副本塞 `scripts/orphan-tool.mjs`，断言守护退出码 1）；`gate-registry.md` 的 `gate-cases` 20 → 21。
+- `references/file-map.md` 登记新脚本；`gate-chain.md` 用例数 20 → 21；`SKILL.md` 分工段文件数改为 22 references + 15 scripts。
 ## 1.31.18 — 2027-01-01
 
 - `healthcheck.mjs` 新增第六步「CI 两侧同判」（`--online` 才有）：读最近一次 CI 记录，打一行 `✓ bash 20/20 · ✓ pwsh 20/20（<sha> success）`。本机只有 PowerShell、云主机只有 bash，两侧同判的事实只有 CI 能证明；查不到（无网/限流）就跳过，仍属参考项不影响退出码。

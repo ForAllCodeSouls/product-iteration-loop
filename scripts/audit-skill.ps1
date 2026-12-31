@@ -6,7 +6,7 @@ param([switch]$Quick, [switch]$ListChecks)
 $checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing', 'rule-coverage')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 必检脚本清单（唯一真相：--quick 与全量都读这一份，别在两个分支各写一遍）
-  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs', 'scripts/check-drift.mjs','scripts/parity-check.mjs')
+  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs', 'scripts/check-drift.mjs','scripts/parity-check.mjs', 'scripts/check-registry.mjs')
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

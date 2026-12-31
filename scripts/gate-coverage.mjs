@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -216,7 +217,18 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
     if (!ci.includes(`PIL_AUDIT_IMPL: ${impl}`)) miss.push(impl);
   }
   if (miss.length) problems.push(`CI 没有用 PIL_AUDIT_IMPL=${miss.join('/')} 跑整套自检用例（有一侧没人验了）`);
-  else console.log('[OK] CI 两侧都跑了整套用例：sh 与 ps1 各 20 条');
+  else console.log('[OK] CI 两侧都跑了整套用例：sh 与 ps1 各跑同一套用例');
+}
+
+// 登记反向核对：磁盘上有什么，file-map.md 就必须有什么。
+// 以前所有与 file-map 相关的校验都是「清单里的东西存不存在」（方向反的），
+// 于是新加一个脚本忘了写一行、删了文件却留着旧行，全都查不出来。这里把方向倒过来。
+{
+  const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'check-registry.mjs')], { cwd: root, encoding: 'utf8' });
+  const out = ((r.stdout || '') + (r.stderr || '')).trim();
+  if (r.error) problems.push(`调不起 check-registry.mjs：${r.error.message}`);
+  else if (r.status !== 0) problems.push(`登记反向核对没过：${out.split('\n').filter((l) => l.includes('[FAIL]')).join('；')}`);
+  else console.log(out.split('\n').filter((l) => l.includes('[OK]')).pop() || '[OK] 登记反向核对通过');
 }
 
 for (const w of warns) console.log(`[WARN] ${w}`);
