@@ -13,6 +13,7 @@
  *   --strict             有新版时退出码 10，其余 0
  *
  * 设计约定：
+ *   0. 判不出时用 git ls-remote 取远端 HEAD sha（不走 CDN、不占配额）做交叉印证。
  *   1. 先试 GitHub（api → raw 两个源），失败不重试、不刷屏、不阻塞，直接 UNKNOWN。
  *      api 实时可信；raw 有 CDN 缓存，只作兜底且必须带 cache-buster。
  *   2. 结果缓存 24h 到 `_state/update-check.json`，避免每轮迭代都联网。
@@ -23,6 +24,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(HERE);
@@ -83,6 +85,16 @@ async function fetchText(url) {
   } catch { return null; } finally { clearTimeout(timer); }
 }
 
+// git ls-remote：拿远端真实 HEAD sha。不走 CDN、不需要 token、不占 api 配额，
+// 用来在「raw 兜底读到旧版」时判断到底是缓存滞后还是真有未发布改动。
+function remoteHeadSha() {
+  try {
+    const r = spawnSync('git', ['ls-remote', '--heads', `https://github.com/${repo}`, 'refs/heads/main'], { encoding: 'utf8', timeout });
+    if (r.status !== 0 || !r.stdout) return null;
+    const m = r.stdout.trim().match(/^([0-9a-f]{40})\s+refs\/heads\/main$/m);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
 async function fetchRemote() {
   // 源 1：api contents —— 实时、无 CDN 缓存，是唯一可信的「远端最新」来源。
   // 匿名限速 60 次/小时，配合 24h 本地缓存一天最多 1 次，远够用。
@@ -132,7 +144,10 @@ if (asJson) {
   } else if (status === 'UNKNOWN') {
     console.log('[NEXT]  GitHub 不可达，本次跳过；不影响任何门禁，下轮或 24h 后自动重试');
   } else if (status === 'LOCAL_AHEAD_RAW') {
-    console.log('[NEXT]  raw 兜底读到旧版（api 被限速时的正常现象）：大概率只是 CDN 缓存滞后，等 1-2 分钟用 --force 再跑；仍是旧版才算「有未发布改动」');
+    const sha = remoteHeadSha();
+    console.log('[NEXT]  raw 兜底读到旧版（该节点 CDN 缓存滞后），不等于真有未发布改动');
+    if (sha) console.log(`[NEXT]  远端 HEAD ${sha.slice(0, 7)}（git ls-remote，不走 CDN）：与你 push 后打印的 sha 比对，一致即已发布`);
+    else console.log('[NEXT]  取不到远端 sha：等 1-2 分钟用 --force 再跑，仍是旧版才算「有未发布改动」');
   } else if (status === 'LOCAL_AHEAD') {
     console.log('[NEXT]  本地比远端新，说明有未发布改动，发布前先确认 CHANGELOG');
   }
