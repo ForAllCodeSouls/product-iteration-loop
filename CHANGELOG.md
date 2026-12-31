@@ -1,3 +1,7 @@
+## 1.30.3 — 2026-12-31
+
+- `--quick` 分支此前完全不看 `versions.json` 与 `CHANGELOG` 顶段，只有全量审计才拦：实测把 `versions.json` 改成 9.9.9，`--quick` 照样退出码 0。现在两份脚本的快速分支都做「`local` ≠ 正文 → FAIL、`CHANGELOG` 顶段 ≠ 正文 → FAIL、`vm` ≠ 正文 → WARN」，对话开始时那次轻量自检就能挡住没对齐的版本。
+- 本机技能目录被结构污染（19 个 references 与 7 个脚本被平铺在根目录、还混进了 `.git`），已按仓库结构重建为 54 个文件、`_state` 原样带回。
 ## 1.30.2 — 2026-12-31
 
 - 版本三处（正文「当前版本」、`versions.json` 的 local、`CHANGELOG` 顶段）以前只对过两对：`CHANGELOG` 顶段早就在查，`versions.json local` 只打印不拦。现在 `local ≠ 正文` 判 FAIL，`vm ≠ 正文` 只 WARN（另一侧未同步属正常中间态）。

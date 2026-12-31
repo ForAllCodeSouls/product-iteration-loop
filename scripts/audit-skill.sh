@@ -49,7 +49,26 @@ if os.environ.get('PIL_QUICK'):
     n = len(text)
     allrefs = sorted(f for f in os.listdir(os.path.join(root, 'references')) if f.endswith('.md'))
     unlisted = [f for f in allrefs if 'references/' + f not in text]
-    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted or hub_extra or hub_long)
+    vjq = os.path.join(root, 'versions.json')
+    ver_bad = False
+    if os.path.exists(vjq):
+        try:
+            vvq = json.load(io.open(vjq, encoding='utf-8'))
+            lo_q, vm_q = vvq.get('local'), vvq.get('vm')
+            if lo_q and vm_q and lo_q != vm_q:
+                print(f"[WARN] 两侧版本不一致：本机 {lo_q} / 云主机 {vm_q} —— 先同步再继续")
+            if lo_q and ver and lo_q != ver:
+                print(f'[FAIL] versions.json local {lo_q} vs 正文 当前版本 {ver}（改版本时三处一起改）'); ver_bad = True
+            if vm_q and ver and vm_q != ver:
+                print(f'[WARN] versions.json vm {vm_q} 与正文 {ver} 不一致 —— 另一侧还没同步，同步前别发布')
+        except Exception:
+            print('[FAIL] versions.json 解析失败'); ver_bad = True
+    clq = os.path.join(root, 'CHANGELOG.md')
+    if os.path.exists(clq) and ver:
+        mtq = re.search(r'^##\s*([\d.]+)\s*[—–-]', io.open(clq, encoding='utf-8').read(), re.M)
+        if mtq and mtq.group(1) != ver:
+            print(f'[FAIL] CHANGELOG 顶段版本 {mtq.group(1)} 与正文版本 {ver} 不一致'); ver_bad = True
+    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted or hub_extra or hub_long or ver_bad)
     print(('[FAIL]' if bad_ else '[OK]') + f' v{ver or "?"} | {n} chars | refs {len(refs)-len(missing)}/{len(refs)} | lessons {entries}/{idx} | scripts {len(need)-len(miss)}/{len(need)}')
     sd = os.path.join(root, '_state'); sf = os.path.join(sd, 'last-call.json')
     prev = None
@@ -68,14 +87,7 @@ if os.environ.get('PIL_QUICK'):
     if not ver: print('[FAIL] 正文找不到版本行「当前版本：x.y.z」')
     if unlisted: print('[FAIL] references 未在分工表登记：' + ', '.join(unlisted))
     if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
-    vjq = os.path.join(root, 'versions.json')
-    if os.path.exists(vjq):
-        try:
-            vvq = json.load(io.open(vjq, encoding='utf-8'))
-            if vvq.get('local') and vvq.get('vm') and vvq['local'] != vvq['vm']:
-                print(f"[WARN] 两侧版本不一致：本机 {vvq['local']} / 云主机 {vvq['vm']} —— 先同步再继续")
-        except Exception:
-            print('[WARN] versions.json 无法解析')
+
     os.makedirs(sd, exist_ok=True)
     io.open(sf, 'w', encoding='utf-8').write(json.dumps(
         {'version': ver, 'chars': n, 'checked_at': datetime.datetime.now().isoformat(timespec='seconds')}, ensure_ascii=False))

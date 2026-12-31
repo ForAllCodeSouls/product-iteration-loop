@@ -39,7 +39,22 @@ if ($Quick) {
   $allRefs = @()
   if (Test-Path -LiteralPath $refDir) { $allRefs = @(Get-ChildItem -LiteralPath $refDir -Filter *.md | ForEach-Object { $_.Name }) }
   $unlistedQ = @($allRefs | Where-Object { -not $text.Contains('references/' + $_) })
-  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ
+  $vjQ = Join-Path $root 'versions.json'
+  $verBadQ = $false
+  if (Test-Path -LiteralPath $vjQ) {
+    try {
+      $vvQ = Get-Content -LiteralPath $vjQ -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($vvQ.local -and $vvQ.vm -and $vvQ.local -ne $vvQ.vm) { Write-Output "[WARN] 两侧版本不一致：本机 $($vvQ.local) / 云主机 $($vvQ.vm) —— 先同步再继续" }
+      if ($vvQ.local -and $ver -and $vvQ.local -ne $ver) { Write-Output "[FAIL] versions.json local $($vvQ.local) vs 正文 当前版本 $ver（改版本时三处一起改）"; $verBadQ = $true }
+      if ($vvQ.vm -and $ver -and $vvQ.vm -ne $ver) { Write-Output "[WARN] versions.json vm $($vvQ.vm) 与正文 $ver 不一致 —— 另一侧还没同步，同步前别发布" }
+    } catch { Write-Output '[FAIL] versions.json 解析失败'; $verBadQ = $true }
+  }
+  $clQ = Join-Path $root 'CHANGELOG.md'
+  if ((Test-Path -LiteralPath $clQ) -and $ver) {
+    $mtQ = [regex]::Match([System.IO.File]::ReadAllText($clQ, [System.Text.Encoding]::UTF8), '(?m)^##\s*([\d.]+)\s*[—–-]')
+    if ($mtQ.Success -and $mtQ.Groups[1].Value -ne $ver) { Write-Output "[FAIL] CHANGELOG 顶段版本 $($mtQ.Groups[1].Value) 与正文版本 $ver 不一致"; $verBadQ = $true }
+  }
+  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ
   $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
   Write-Output "$tag v$(if ($ver) { $ver } else { '?' }) | $nQ chars | refs $($refsQ.Count - $missingQ.Count)/$($refsQ.Count) | lessons $entriesQ/$idxQ | scripts $($needQ.Count - $missQ.Count)/$($needQ.Count)"
   $sd = Join-Path $root '_state'; $sf = Join-Path $sd 'last-call.json'
