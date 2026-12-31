@@ -34,6 +34,11 @@ jobs:
         run: node scripts/gate-selftest.mjs
       - name: check-update selftest
         run: node scripts/check-update.mjs --selftest
+      # 一页体检单：把「审计 → 基线守护 → 自检 → 版本核对 → 内容漂移」按发布时同一顺序跑一遍。
+      # 逐条跑和一页跑不是同一件事：顺序、接口、退出码汇总都可能错，只有这张表能证明我手工发布时
+      # 跑的确实是同一条链。版本核对/内容漂移是参考项，CDN 延迟不会把 CI 弄红。
+      - name: healthcheck（一页体检单）
+        run: node scripts/healthcheck.mjs --online
       - name: contrast selftest
         run: |
           node scripts/contrast.mjs --fg "#ffffff" --bg "#0071ec"

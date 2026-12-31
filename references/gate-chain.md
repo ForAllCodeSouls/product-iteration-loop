@@ -9,10 +9,12 @@
 ```
 审计 audit-skill        → 结构/体积/版本一致/悬空引用/未登记文件
 门禁基线守护 gate-coverage → 校验清单被删减、两份脚本不一致、.sh 混 CR、heredoc 串味
-门禁自检 gate-selftest   → 拿临时副本造 13 种错，断言上面两道门真拦住
+门禁自检 gate-selftest   → 拿临时副本造 15 种错，断言上面两道门真拦住
 版本核对 check-update    → 本地 vs 远端版本号
 内容漂移 check-drift     → 本地 vs 远端逐文件字节
 ```
+
+同一张表在 `.github/workflows/ci.yml` 里也跑一遍（`healthcheck --online`）。逐条跑和一页跑不是一回事：顺序、接口、退出码汇总都可能错，只有 CI 里这张表能证明「我手工发布时跑的确实是同一条链」。
 
 ## 五道门的分工
 
