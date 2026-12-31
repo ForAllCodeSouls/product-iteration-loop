@@ -9,7 +9,7 @@
 ```
 审计 audit-skill        → 结构/体积/版本一致/日期一致/悬空引用/未登记文件/体检记录是否当前版
 门禁基线守护 gate-coverage → 校验清单被删减、两份脚本不一致、.sh 混 CR、heredoc 串味/粘连、编码分工（BOM）
-门禁自检 gate-selftest   → 拿临时副本造 19 种错，断言上面两道门真拦住
+门禁自检 gate-selftest   → 拿临时副本造 20 种错，断言上面两道门真拦住
 版本核对 check-update    → 本地 vs 远端版本号
 内容漂移 check-drift     → 本地 vs 远端逐文件字节
 ```
@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | 审计 | 正文超 40000 字符；引用了不存在的 `references/`；references 未在正文登记；经验条目数与索引行数不等、编号断档；hub 里写了条目原文或超 8000；残留 `TODO:`；必检脚本缺失；`versions.json local` ≠ 正文版本；CHANGELOG 顶段版本 ≠ 正文；根目录多出来路不明的 md/mjs/ps1/sh/json/css | 脚本**逻辑**写错（能跑、结论错）；文档说错但格式合规；内容写得好不好 | 根目录那条只认扩展名白名单，`_state/`、`_archive/`、`sec-report/` 等目录不拦——本机产物目录是允许的 |
 | 基线守护 | 两份审计脚本校验清单不一致；登记在案的校验在脚本里消失；自检用例被删到基线以下；`.sh` 行尾混 CR；`.sh` 的 heredoc 块内混进 shell 语句或粘连行；含中文的 `.ps1` 丢了 BOM、`.sh` 多了 BOM | 校验**判错方向**（写成永真）；新加校验忘了登记只 WARN 不 FAIL | 新增校验没登记是 WARN（不阻断）：登记进 `gate-registry.md` 后即变 OK |
-| 门禁自检 | 上面两道门「看起来在检查、其实不拦」——19 条用例每条都造一种已知错误，断言必须非零退出 | 没被这 19 种形状覆盖的新漏洞 | 退出码 2 只有输出含 `command not found`/`No such file or directory`/`Permission denied` 才算环境缺依赖跳过，其余退出码 2 算硬故障 |
+| 门禁自检 | 上面两道门「看起来在检查、其实不拦」——20 条用例每条都造一种已知错误，断言必须非零退出 | 没被这 20 种形状覆盖的新漏洞 | 退出码 2 只有输出含 `command not found`/`No such file or directory`/`Permission denied` 才算环境缺依赖跳过，其余退出码 2 算硬故障 |
 | 版本核对 | 忘记升版本、改了 CHANGELOG 顶段没改正文、两端口径不一 | 正文内容不同但版本号相同（见下一行） | push 前出现 `LOCAL_AHEAD` 正常；CDN 没刷新时等 1–2 分钟或按 `git ls-remote` 交叉印证 |
 | 内容漂移 | 改了一侧没同步（`[DIFF]`）、没推上去（`[LOCAL-ONLY]`）、没拉下来（`[REMOTE-ONLY]`） | 两边都错且错得一样；非文本二进制内容的语义差异 | 有意排除 `versions.json`（各端 `vm` 字段本就不同）与 `_state/_archive/sec-report`；刚推完撞 CDN 延迟会误报，参考项不阻断 |
 

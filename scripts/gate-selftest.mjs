@@ -169,6 +169,16 @@ addCase('含中文的 .ps1 丢了 BOM', () => {
   if (!(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf)) throw new Error('原文件本来就没有 BOM，用例前提不成立');
   fs.writeFileSync(p, buf.subarray(3));
 }, true, 'coverage');
+// 注释吞命令：把 export 拼到 NEED_SCRIPTS 那一行的行尾注释后面，shell 会当注释丢掉，
+// 脚本照常跑通、只是那句命令从没执行——本轮真踩到，Linux 上「缺脚本」校验因此静默失效。
+addCase('sh 里命令被写进注释', () => {
+  const p = path.join(tmp, 'scripts', 'audit-skill.sh');
+  const src = fs.readFileSync(p, 'utf8');
+  const glued = src.replace(/^(export PIL_NEED_SCRIPTS="\$NEED_SCRIPTS"\n)/m, '') + '';
+  const withComment = glued.replace(/^(NEED_SCRIPTS='[^']*')$/m, "$1  # 清单 export PIL_NEED_SCRIPTS=\"$NEED_SCRIPTS\"");
+  if (withComment === glued) throw new Error('造错锚点失效：没找到 NEED_SCRIPTS 行');
+  fs.writeFileSync(p, withComment);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

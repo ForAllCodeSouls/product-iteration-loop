@@ -188,6 +188,24 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   if (!noBom.length && !extraBom.length) console.log(`[OK] 编码分工正确：${ps1Checked} 个 .ps1 该带 BOM 的都带了，其余文本无 BOM`);
 }
 
+// 注释吞命令巡检：`.sh` 里把一行命令写到行尾 `#` 注释之后，shell 只会当注释丢掉，脚本照常「跑通」，
+// 只是那句命令从来没执行过。本轮真踩到：给 `NEED_SCRIPTS=` 追加 `export PIL_NEED_SCRIPTS=...` 时两行
+// 拼成了一行，export 落进注释里——结果 `--quick` 读不到清单，Linux 上「缺脚本」整条校验静默失效，
+// Windows 侧全绿。判定：行内 `#` 之后出现 `export ` 这类命令词 → FAIL（正常注释不会这么写）。
+{
+  const hits = [];
+  read('scripts/audit-skill.sh').split('\n').forEach((line, i) => {
+    const h = line.indexOf('#');
+    if (h < 0) return;
+    const tail = line.slice(h + 1);
+    if (/(^|\s)(export|set -|if |for |while |source|\.)\s/.test(tail) || /^\s*export\s/.test(tail)) {
+      hits.push(`${i + 1}: ${line.trim().slice(0, 60)}`);
+    }
+  });
+  if (hits.length) problems.push(`.sh 里有命令被写进行尾注释（那句命令从没执行过）：${hits.join(' | ')}`);
+  else console.log('[OK] .sh 的行尾注释里没有吞掉命令');
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

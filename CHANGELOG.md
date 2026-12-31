@@ -1,3 +1,10 @@
+## 1.31.16 — 2027-01-01
+
+- 1.31.15 推送后 CI 的 `gate selftest` 报「必检脚本缺失 → 漏判（审计退出码 0）」，查下去是**自己改出来的第二个坑**：给 `.sh` 加 `NEED_SCRIPTS=` 时把 `export PIL_NEED_SCRIPTS=...` 拼到了同一行的行尾注释后面，shell 只当注释丢掉——脚本照常跑通、那句 export 从没执行，于是 `--quick` 读到空清单，「缺脚本」整条校验在 Linux 上静默失效，Windows 侧全绿。
+- 修法：`NEED_SCRIPTS=` 与 `export` 拆成两行，清单行不再驮注释。
+- `gate-coverage` 新增第 8 项「注释吞命令巡检」：`.sh` 行内 `#` 之后出现 `export`/`set -`/`if`/`for`/`source` 这类命令词 → FAIL；`gate-selftest` 增第 20 条用例「sh 里命令被写进注释」（先把两行拼回去再断言守护红），`gate-cases` 基线 19 → 20。
+- file-map / gate-chain / rule-coverage 三处条数与坑源同步。
+
 ## 1.31.15 — 2027-01-01
 
 - **新门第一轮就抓到一个真洞**：`parity-check` 在 CI 上跑出「必检脚本缺失」两侧都放行——查下去发现 `scripts-present` 这条校验**只写在 `--quick` 分支，全量审计根本不查**。也就是说 `healthcheck`（走全量）和 CI 的第一步 `bash scripts/audit-skill.sh` 在少一个脚本时都会照样通过，只有人手动加 `--quick` 才看得见。
