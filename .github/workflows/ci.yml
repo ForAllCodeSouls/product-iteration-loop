@@ -30,7 +30,15 @@ jobs:
 
       - name: gate coverage
         run: node scripts/gate-coverage.mjs
-      - name: gate selftest
+      - name: gate selftest（bash 侧，20 条全跑）
+        env:
+          PIL_AUDIT_IMPL: sh
+        run: node scripts/gate-selftest.mjs
+      # 同一套 20 条用例再压一遍 .ps1：Windows 上没人跑得了 .sh，Linux 上默认只跑 .sh，
+      # 只有这里能把两侧都按「同一份预期结论」验一遍，而不是只比退出码是否相等。
+      - name: gate selftest（pwsh 侧，20 条全跑）
+        env:
+          PIL_AUDIT_IMPL: ps1
         run: node scripts/gate-selftest.mjs
       - name: check-update selftest
         run: node scripts/check-update.mjs --selftest

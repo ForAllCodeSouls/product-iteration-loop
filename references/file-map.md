@@ -30,7 +30,7 @@
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
 | `scripts/contrast.mjs` | 对比度实算（WCAG 2.1，零依赖）：`--fg/--bg` 单对或 `--pairs` 批量，半透明前景自动叠加，不达标退出 10 | 任何要报「4.5:1 达标没」的 UI 批次 |
-| `scripts/gate-selftest.mjs` | 门禁自检：把技能复制到临时目录，造 20 种已知错误（版本不一致 / CHANGELOG 顶段错 / versions.json 日期与 CHANGELOG 不一致 / hub 写条目 / hub 超 8k / references 未登记 / references 名字拼错 / 必检脚本缺失 / 根目录多余文件 / 超字符预算 / 体检单不报失败 ×2 / 干净副本对照），断言审计该拦的都拦住 | 改完 udit-skill.* 后、发布前、CI |
+| `scripts/gate-selftest.mjs` | 门禁自检：把技能复制到临时目录，造 20 种已知错误（版本不一致 / CHANGELOG 顶段错 / versions.json 日期与 CHANGELOG 不一致 / hub 写条目 / hub 超 8k / references 未登记 / references 名字拼错 / 必检脚本缺失 / 根目录多余文件 / 超字符预算 / 体检单不报失败 ×2 / 干净副本对照），断言审计该拦的都拦住；环境变量 `PIL_AUDIT_IMPL=sh|ps1` 可强制验哪一侧，CI 两侧各跑一整套 | 改完 udit-skill.* 后、发布前、CI |
 | `scripts/healthcheck.mjs` | 一页体检单：审计（全量/--quick）+ 门禁基线守护 + 门禁自检 串起来跑，输出「步骤/结果/耗时/备注」表并落 `_state/health.json` 体检记录，任一硬门禁不过退出码 1；`--online` 追加联网版本核对（参考项，不影响退出码） | 发布前、想一眼看全门禁状态时 |
 | `scripts/check-drift.mjs` | 内容漂移核对：拉 GitHub `main` 的 tar.gz 在内存里解析，跟本地目录逐文件比 sha256（文本按 LF 归一），列出 [DIFF] / [LOCAL-ONLY] / [REMOTE-ONLY]；只比版本号会漏掉「正文改了一侧没同步」。联网失败打 [SKIP] 退出码 0 | `healthcheck --online`、发布前后怀疑两侧不同步时 |
 | `scripts/parity-check.mjs` | 两侧判定对照：把技能复制到临时目录，造 6 种已知错（版本不一致 / CHANGELOG 顶段 / 伪参数 / 纪律表坏 id / 必填脚本缺失 / 干净副本），`.sh` 与 `.ps1` 各跑一遍，要求退出码相同；缺 bash 或 PowerShell 时打 SKIP 退 0 | CI（Linux runner 两者都有）；本机与云主机各缺一侧，会 SKIP |

@@ -206,6 +206,19 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   else console.log('[OK] .sh 的行尾注释里没有吞掉命令');
 }
 
+// CI 两侧覆盖守护：`.sh` 与 `.ps1` 都得按同一套用例被验过。
+// 具体是 CI 里两个 gate selftest 步骤各带一个 PIL_AUDIT_IMPL。谁哪天把其中一个步骤删了、或者只留一侧，
+// 本机和云主机都不会报（它们各自只跑得动一侧），只有这里能看出「有一侧悄悄没人验了」。
+{
+  const ci = read('.github/workflows/ci.yml');
+  const miss = [];
+  for (const impl of ['sh', 'ps1']) {
+    if (!ci.includes(`PIL_AUDIT_IMPL: ${impl}`)) miss.push(impl);
+  }
+  if (miss.length) problems.push(`CI 没有用 PIL_AUDIT_IMPL=${miss.join('/')} 跑整套自检用例（有一侧没人验了）`);
+  else console.log('[OK] CI 两侧都跑了整套用例：sh 与 ps1 各 20 条');
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

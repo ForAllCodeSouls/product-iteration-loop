@@ -47,8 +47,12 @@ function copyTree() {
 }
 
 function runAudit() {
-  const r = isWin
-    ? spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(tmp, 'scripts', 'audit-skill.ps1'), '-Quick'], { cwd: tmp, encoding: 'utf8' })
+  // PIL_AUDIT_IMPL 可强制指定用哪一侧审计：CI 里对 .sh 与 .ps1 各跑一整套用例，
+  // 这样「同一份错两侧结论是否相同」不用另造一套夹具，20 条用例的覆盖面直接翻倍。
+  const impl = process.env.PIL_AUDIT_IMPL || (isWin ? 'ps1' : 'sh');
+  const psExe = process.platform === 'win32' ? 'powershell' : 'pwsh';
+  const r = impl === 'ps1'
+    ? spawnSync(psExe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(tmp, 'scripts', 'audit-skill.ps1'), '-Quick'], { cwd: tmp, encoding: 'utf8' })
     : spawnSync('bash', [path.join(tmp, 'scripts', 'audit-skill.sh'), '--quick'], { cwd: tmp, encoding: 'utf8' });
   if (r.error) return { code: 2, out: String(r.error.message) };
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };

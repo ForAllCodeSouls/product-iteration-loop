@@ -9,7 +9,7 @@
 ```
 审计 audit-skill        → 结构/体积/版本一致/日期一致/悬空引用/未登记文件/体检记录是否当前版
 门禁基线守护 gate-coverage → 校验清单被删减、两份脚本不一致、.sh 混 CR、heredoc 串味/粘连、编码分工（BOM）
-门禁自检 gate-selftest   → 拿临时副本造 20 种错，断言上面两道门真拦住
+门禁自检 gate-selftest   → 拿临时副本造 20 种错，断言上面两道门真拦住（CI 里 PIL_AUDIT_IMPL=sh 与 =ps1 各跑一整套，两侧同一份预期结论）
 版本核对 check-update    → 本地 vs 远端版本号
 内容漂移 check-drift     → 本地 vs 远端逐文件字节
 ```
