@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.." || exit 1
 ARG1=${1:-}
 QUIET=""
 QUICK=""
+NEED_SCRIPTS='scripts/audit-skill.sh scripts/audit-skill.ps1 scripts/viewport-check.mjs scripts/security-check.mjs scripts/check-update.mjs scripts/bind-project.mjs scripts/suggest-track.mjs scripts/check-charter-refs.mjs scripts/contrast.mjs scripts/gate-selftest.mjs scripts/gate-coverage.mjs scripts/healthcheck.mjs scripts/check-drift.mjs scripts/parity-check.mjs'  # 必检脚本（唯一真相：--quick 与全量共用，与 .ps1 的 needQ 一致） export PIL_NEED_SCRIPTS="$NEED_SCRIPTS"
 CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record doc-flags stray-root charter-landing rule-coverage"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in
   --quick) QUICK=1; export PIL_QUICK=1 ;;
@@ -36,7 +37,7 @@ if os.environ.get('PIL_QUICK'):
     ver = m.group(1) if m else ''
     refs = sorted(set(re.findall(r'references/[A-Za-z0-9._-]+\.md', text)))
     missing = [r for r in refs if not os.path.exists(os.path.join(root, r))]
-    need = ['scripts/audit-skill.sh', 'scripts/audit-skill.ps1', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs','scripts/gate-selftest.mjs','scripts/gate-coverage.mjs','scripts/healthcheck.mjs','scripts/check-drift.mjs','scripts/parity-check.mjs']
+    need = os.environ.get('PIL_NEED_SCRIPTS', '').split()
     miss = [r for r in need if not os.path.exists(os.path.join(root, r))]
     lp = os.path.join(root, 'references', 'lessons-learned.md')
     entries = idx = 0
@@ -306,6 +307,11 @@ for dm in _re_doc.finditer(r'(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([^\n]*)', tex
 flag_bad2 = sorted(set(flag_bad2))
 if flag_bad2:
     fails.append('正文写的参数脚本里没有：' + '；'.join(flag_bad2))
+# 9f) 必检脚本齐全：以前只有 --quick 查这一项，全量审计根本不看，少一个脚本全量照样通过
+_needf = os.environ.get('PIL_NEED_SCRIPTS', '').split()
+_missf = [r for r in _needf if not os.path.exists(os.path.join(root, r))]
+if _missf:
+    fails.append('缺少脚本：' + ', '.join(_missf))
 # 9e) 纪律 vs 校验对照表：引用的 id 必须存在，每条校验都得有条规矩引用它
 rc_fail = []
 rc_p = os.path.join(root, 'references', 'rule-coverage.md')

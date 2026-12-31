@@ -93,7 +93,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - 每条硬规矩是机器拦的还是只能靠人（加规矩/加校验前必看） → `references/rule-coverage.md`。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.31.14（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.31.15（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 

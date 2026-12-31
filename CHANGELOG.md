@@ -1,3 +1,10 @@
+## 1.31.15 — 2027-01-01
+
+- **新门第一轮就抓到一个真洞**：`parity-check` 在 CI 上跑出「必检脚本缺失」两侧都放行——查下去发现 `scripts-present` 这条校验**只写在 `--quick` 分支，全量审计根本不查**。也就是说 `healthcheck`（走全量）和 CI 的第一步 `bash scripts/audit-skill.sh` 在少一个脚本时都会照样通过，只有人手动加 `--quick` 才看得见。
+- 修法：必检脚本清单从分支里提出来，`.ps1` 放到顶部 `$needQ`、`.sh` 放到头部 `NEED_SCRIPTS` + `export PIL_NEED_SCRIPTS`（两处 python 都读同一份），全量模式补 `9f)` 段，缺脚本直接 `[FAIL]`。顺带消掉「同一份清单在两个分支各写一遍」这个必然漂的隐患。
+- 复验：`scripts/contrast.mjs` 删掉后 `.ps1` 全量由「通过」变为 `[FAIL] 缺少脚本：scripts/contrast.mjs`；干净副本仍绿。
+- `rule-coverage` 里 `scripts-present` 那行补了「清单只写一份、快速与全量同读」的口径。
+
 ## 1.31.14 — 2027-01-01
 
 - 新增 `scripts/parity-check.mjs`：两侧判定对照。把技能复制到临时目录，造 6 种已知错（版本不一致 / CHANGELOG 顶段 / 正文伪参数 / 纪律表坏 id / 必检脚本缺失 / 干净副本对照），`.sh` 与 `.ps1` 各跑一遍全量审计，**退出码必须相同**；缺 bash 或 PowerShell 的环境打 `[SKIP]` 退 0，不当失败。

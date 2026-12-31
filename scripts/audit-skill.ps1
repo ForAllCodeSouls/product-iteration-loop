@@ -5,6 +5,8 @@ param([switch]$Quick, [switch]$ListChecks)
 # 校验清单（唯一真相：新增/删除校验必须同时改这里与 .sh，否则 gate-coverage 会拦）
 $checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing', 'rule-coverage')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
+# 必检脚本清单（唯一真相：--quick 与全量都读这一份，别在两个分支各写一遍）
+  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs', 'scripts/check-drift.mjs','scripts/parity-check.mjs')
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -18,7 +20,6 @@ if ($Quick) {
   $ver = ([regex]::Match($text, '当前版本：([\d.]+)')).Groups[1].Value
   $refsQ = [regex]::Matches($text, 'references/[A-Za-z0-9._-]+\.md') | ForEach-Object { $_.Value } | Sort-Object -Unique
   $missingQ = @($refsQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
-  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs', 'scripts/check-drift.mjs','scripts/parity-check.mjs')
   $missQ = @($needQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
   $entriesQ = 0; $idxQ = 0
   $lpQ = Join-Path $root 'references\lessons-learned.md'
@@ -277,6 +278,9 @@ foreach ($dm in [regex]::Matches($text, '(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([
 }
 $flagBadP = @($flagBadP | Select-Object -Unique)
 if ($flagBadP.Count -gt 0) { [void]$fails.Add('正文写的参数脚本里没有：' + ($flagBadP -join '；')) }
+# 9f) 必检脚本齐全：以前只有 --quick 查这一项，全量审计根本不看，少一个脚本全量照样通过
+$missF = @($needQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
+if ($missF.Count) { [void]$fails.Add('缺少脚本：' + ($missF -join ', ')) }
 # 9e) 纪律 vs 校验对照表：每条校验都得有条规矩引用它，引用的 id 也必须真实存在
 $rcP = Join-Path (Join-Path $root 'references') 'rule-coverage.md'
 if (-not (Test-Path -LiteralPath $rcP)) {

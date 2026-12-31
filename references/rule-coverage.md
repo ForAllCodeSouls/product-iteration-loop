@@ -17,7 +17,7 @@
 | hub 里不得出现条目原文 | `check:hub-no-entry` | hub 只放索引，放原文会把 8k 撑爆 |
 | hub 不超过 8,000 字符 | `check:hub-size` | 逼近上限要靠精简措辞，不是调高上限 |
 | 交付里不留未决标记（TODO / TBD / 待补） | `check:todo-marker` | 留着就是「以为写完了其实没写」 |
-| 必检脚本齐全 | `check:scripts-present` | 清单里的脚本少一个就 FAIL |
+| 必检脚本齐全 | `check:scripts-present` | 清单里的脚本少一个就 FAIL；清单只在 `.ps1` 顶部与 `.sh` 头部各写一份，快速与全量都读它，不再在两个分支各写一遍 |
 | 正文版本 = `versions.json` 的 `local` | `check:versions-local` | 改版本必须三处一起改 |
 | 正文版本 = `versions.json` 的 `vm` | `check:versions-vm` | 另一侧没同步只 WARN，同步前别发布 |
 | `CHANGELOG` 顶段版本 = 正文版本 | `check:changelog-top` | 顶段就是「这一版改了什么」的入口 |
