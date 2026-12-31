@@ -127,6 +127,11 @@ addCase('正文里 references 名字拼错（悬空引用）', () => {
   const p = path.join(tmp, 'SKILL.md');
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('references/gate-chain.md', 'references/gate-chainx.md'));
 }, true);
+// 纪律表引用了不存在的校验 id：加门忘了登记、删校验忘了删行，都要拦
+addCase('纪律表引用了不存在的校验 id', () => {
+  const p = path.join(tmp, 'references', 'rule-coverage.md');
+  fs.appendFileSync(p, '\n| 造错用的规矩 | `check:no-such-id` | x |\n');
+}, true);
 addCase('必检脚本缺失', () => {
   fs.rmSync(path.join(tmp, 'scripts', 'contrast.mjs'), { force: true });
 }, true);

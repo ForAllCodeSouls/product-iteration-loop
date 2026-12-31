@@ -3,7 +3,7 @@
 #   -Quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
 param([switch]$Quick, [switch]$ListChecks)
 # 校验清单（唯一真相：新增/删除校验必须同时改这里与 .sh，否则 gate-coverage 会拦）
-$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing')
+$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing', 'rule-coverage')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
@@ -94,7 +94,21 @@ if ($Quick) {
   if ($flagBadQ.Count -gt 0) { Write-Output ('[FAIL] 正文写的参数脚本里没有：' + ($flagBadQ -join '；')); $verBadQ = $true }
   $allowRootQ = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
   $strayQ = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRootQ -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
-  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ -or ($strayQ.Count -gt 0)
+  # rule-coverage：纪律表引用完整性（只读一个文件，快，值得每轮查）
+  $rcQ = @()
+  $rcQP = Join-Path (Join-Path $root 'references') 'rule-coverage.md'
+  if (Test-Path -LiteralPath $rcQP) {
+    $rcQT = [System.IO.File]::ReadAllText($rcQP, [System.Text.Encoding]::UTF8)
+    $rcQIds = @([regex]::Matches($rcQT, '`check:([a-z][a-z0-9-]+)`') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+    $rcQBad = @($rcQIds | Where-Object { $checkIds -notcontains $_ })
+    if ($rcQBad.Count) { $rcQ += ('rule-coverage 引用了不存在的校验：' + ($rcQBad -join ', ')) }
+    $rcQMiss = @($checkIds | Where-Object { $rcQIds -notcontains $_ })
+    if ($rcQMiss.Count) { $rcQ += ('这些校验没有对应规矩：' + ($rcQMiss -join ', ')) }
+    $rcQEmpty = 0
+    foreach ($rmQ in [regex]::Matches($rcQT, '(?m)^\|\s*[^|\r\n]+\|\s*`manual`\s*\|([^|\r\n]*)\|')) { if ($rmQ.Groups[1].Value.Trim().Length -lt 4) { $rcQEmpty++ } }
+    if ($rcQEmpty -gt 0) { $rcQ += "有 $rcQEmpty 条规矩只写 manual 没写原因" }
+  } else { $rcQ += '缺 references/rule-coverage.md（纪律 vs 校验对照表）' }
+  $badQ = ($rcQ.Count -gt 0) -or ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ -or ($strayQ.Count -gt 0)
   $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
   Write-Output "$tag v$(if ($ver) { $ver } else { '?' }) | $nQ chars | refs $($refsQ.Count - $missingQ.Count)/$($refsQ.Count) | lessons $entriesQ/$idxQ | scripts $($needQ.Count - $missQ.Count)/$($needQ.Count)"
   $sd = Join-Path $root '_state'; $sf = Join-Path $sd 'last-call.json'
@@ -109,6 +123,7 @@ if ($Quick) {
   if ($hubLongQ) { Write-Output "[FAIL] hub 过长（>8000 字符）：索引 hub 不该长过 8k" }
   if (-not $ver) { Write-Output '[FAIL] 正文找不到版本行「当前版本：x.y.z」' }
   if ($unlistedQ.Count) { Write-Output ('[FAIL] references 未在分工表登记：' + ($unlistedQ -join ', ')) }
+  foreach ($rq in $rcQ) { Write-Output "[FAIL] $rq" }
   if ($strayQ.Count) { Write-Output ('[FAIL] 根目录有未登记的文件：' + ($strayQ -join ', ')) }
   if ($nQ -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $nQ) 字符（阈值 3000），先收敛再加" }
   $vjQ = Join-Path $root 'versions.json'
@@ -262,6 +277,23 @@ foreach ($dm in [regex]::Matches($text, '(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([
 }
 $flagBadP = @($flagBadP | Select-Object -Unique)
 if ($flagBadP.Count -gt 0) { [void]$fails.Add('正文写的参数脚本里没有：' + ($flagBadP -join '；')) }
+# 9e) 纪律 vs 校验对照表：每条校验都得有条规矩引用它，引用的 id 也必须真实存在
+$rcP = Join-Path (Join-Path $root 'references') 'rule-coverage.md'
+if (-not (Test-Path -LiteralPath $rcP)) {
+  [void]$fails.Add('缺 references/rule-coverage.md（纪律 vs 校验对照表）')
+} else {
+  $rcT = [System.IO.File]::ReadAllText($rcP, [System.Text.Encoding]::UTF8)
+  $rcIds = @([regex]::Matches($rcT, '`check:([a-z][a-z0-9-]+)`') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+  $rcBad = @($rcIds | Where-Object { $checkIds -notcontains $_ })
+  if ($rcBad.Count) { [void]$fails.Add('rule-coverage 引用了不存在的校验：' + ($rcBad -join ', ')) }
+  $rcMiss = @($checkIds | Where-Object { $rcIds -notcontains $_ })
+  if ($rcMiss.Count) { [void]$fails.Add('这些校验没有对应规矩（加门就得在 rule-coverage 登记）：' + ($rcMiss -join ', ')) }
+  $rcEmpty = 0
+  foreach ($rm in [regex]::Matches($rcT, '(?m)^\|\s*[^|\r\n]+\|\s*`manual`\s*\|([^|\r\n]*)\|')) {
+    if ($rm.Groups[1].Value.Trim().Length -lt 4) { $rcEmpty++ }
+  }
+  if ($rcEmpty -gt 0) { [void]$fails.Add("rule-coverage 里有 $rcEmpty 条规矩只写 manual 没写为什么机器拦不住") }
+}
 $allowRoot = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 $stray = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRoot -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
 if ($stray.Count) { [void]$fails.Add('根目录有未登记的文件：' + ($stray -join ', ')) }

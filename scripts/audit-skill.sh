@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.." || exit 1
 ARG1=${1:-}
 QUIET=""
 QUICK=""
-CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record doc-flags stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
+CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record doc-flags stray-root charter-landing rule-coverage"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in
   --quick) QUICK=1; export PIL_QUICK=1 ;;
   --quiet) QUIET="--quiet" ;;
@@ -110,11 +110,31 @@ if os.environ.get('PIL_QUICK'):
     flag_bad = sorted(set(flag_bad))
     if flag_bad:
         print('[FAIL] 正文写的参数脚本里没有：' + '；'.join(flag_bad)); ver_bad = True
-    allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+    rc_q = []
+    rc_qp = os.path.join(root, 'references', 'rule-coverage.md')
+    try:
+        _qsh = io.open(os.path.join(root, 'scripts', 'audit-skill.sh'), encoding='utf-8', errors='ignore').read()
+    except Exception:
+        _qsh = ''
+    _qm = re.search(r'^CHECK_IDS="([^"]+)"', _qsh, re.M)
+    _qids_all = _qm.group(1).split() if _qm else []
+    if os.path.isfile(rc_qp):
+        rc_qt = io.open(rc_qp, encoding='utf-8', errors='ignore').read()
+        rc_qids = sorted(set(re.findall(r'`check:([a-z][a-z0-9-]+)`', rc_qt)))
+        _qb = [i for i in rc_qids if i not in _qids_all]
+        if _qb: rc_q.append('rule-coverage 引用了不存在的校验：' + ', '.join(_qb))
+        _qm2 = [i for i in _qids_all if i not in rc_qids]
+        if _qm2: rc_q.append('这些校验没有对应规矩：' + ', '.join(_qm2))
+        _qe = sum(1 for _g in re.findall(r'^\|\s*[^|\r\n]+\|\s*`manual`\s*\|([^|\r\n]*)\|', rc_qt, re.M) if len(_g.strip()) < 4)
+        if _qe: rc_q.append(f'有 {_qe} 条规矩只写 manual 没写原因')
+    else:
+        rc_q.append('缺 references/rule-coverage.md（纪律 vs 校验对照表）')
+    allow_root_q = ('SKILL.md'
+,'README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
     stray = sorted(f for f in os.listdir(root)
                    if os.path.isfile(os.path.join(root, f)) and f not in allow_root_q
                    and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))
-    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted or hub_extra or hub_long or ver_bad or stray)
+    bad_ = bool(rc_q or missing or miss or entries != idx or n > 40000 or not ver or unlisted or hub_extra or hub_long or ver_bad or stray)
     print(('[FAIL]' if bad_ else '[OK]') + f' v{ver or "?"} | {n} chars | refs {len(refs)-len(missing)}/{len(refs)} | lessons {entries}/{idx} | scripts {len(need)-len(miss)}/{len(need)}')
     sd = os.path.join(root, '_state'); sf = os.path.join(sd, 'last-call.json')
     prev = None
@@ -286,7 +306,32 @@ for dm in _re_doc.finditer(r'(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([^\n]*)', tex
 flag_bad2 = sorted(set(flag_bad2))
 if flag_bad2:
     fails.append('正文写的参数脚本里没有：' + '；'.join(flag_bad2))
-allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+# 9e) 纪律 vs 校验对照表：引用的 id 必须存在，每条校验都得有条规矩引用它
+rc_fail = []
+rc_p = os.path.join(root, 'references', 'rule-coverage.md')
+try:
+    _shsrc = io.open(os.path.join(root, 'scripts', 'audit-skill.sh'), encoding='utf-8', errors='ignore').read()
+except Exception:
+    _shsrc = ''
+_idm = _re_doc.search(r'^CHECK_IDS="([^"]+)"', _shsrc, _re_doc.M)
+all_ids = _idm.group(1).split() if _idm else []
+if not os.path.isfile(rc_p):
+    rc_fail.append('缺 references/rule-coverage.md（纪律 vs 校验对照表）')
+else:
+    rc_t = io.open(rc_p, encoding='utf-8', errors='ignore').read()
+    rc_ids = sorted(set(_re_doc.findall(r'`check:([a-z][a-z0-9-]+)`', rc_t)))
+    _bad = [i for i in rc_ids if i not in all_ids]
+    if _bad:
+        rc_fail.append('rule-coverage 引用了不存在的校验：' + ', '.join(_bad))
+    _missm = [i for i in all_ids if i not in rc_ids]
+    if _missm:
+        rc_fail.append('这些校验没有对应规矩（加门就得在 rule-coverage 登记）：' + ', '.join(_missm))
+    _empty = sum(1 for _g in _re_doc.findall(r'^\|\s*[^|\r\n]+\|\s*`manual`\s*\|([^|\r\n]*)\|', rc_t, _re_doc.M) if len(_g.strip()) < 4)
+    if _empty:
+        rc_fail.append(f'rule-coverage 里有 {_empty} 条规矩只写 manual 没写为什么机器拦不住')
+fails.extend(rc_fail)
+allow_root = ('SKILL.md'
+,'README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 stray = sorted(f for f in os.listdir(root)
                if os.path.isfile(os.path.join(root, f)) and f not in allow_root
                and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))

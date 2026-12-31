@@ -36,6 +36,7 @@
 | `scripts/gate-coverage.mjs` | 门禁基线守护：比对审计 [FAIL] 校验点与自检用例数、.sh 里 CR 与 heredoc 串味/粘连行，低于 `references/gate-registry.md` 基线就 FAIL——防止删校验、删用例把门禁悄悄改松 | 改完审计脚本或自检用例后、发布前、CI |
 | `references/gate-registry.md` | 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 | 加/删校验点或用例时 |
 | `references/gate-chain.md` | 门禁链一页说明：五道门的分工表（拦什么 / 拦不住什么 / 误报怎么处理）、红灯先看哪一行、每条门是怎么被真实事故逼出来的 | 第一次接手门禁、或某道门亮红却不知道信哪行时 |
+| `references/rule-coverage.md` | 纪律 vs 校验对照表：每条硬规矩落到 `check:<id>` 或 `manual`（人工的必须写清为什么机器拦不住）；加规矩/加校验前必须更新 | 加或删规矩、加校验、怀疑「这条规矩其实没人查」时 |
 | `scripts/check-update.mjs` | 版本新鲜度检查：本地版本 vs GitHub 上游版本，四态（UP_TO_DATE / NEWER / LOCAL_AHEAD / UNKNOWN），24h 缓存，不可达即跳过 | 每次调用（第 0 步附带） |
 | `scripts/bind-project.mjs` | 项目绑定：写 `.pil-state.json` + `AGENTS.md` 托管区块，让「这个项目在用本技能」跨会话不丢；`--check` 只读探测 | 每个项目绑一次；之后每轮 `--check` |
 | `versions.json` | 两侧版本登记：`local`（Windows 本机）/ `vm`（云主机），两侧不一致时审计告警 | 每次发布或同步后更新 |
