@@ -121,6 +121,32 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
 }
 
 
+// 拼接漏换行巡检：往 heredoc 里的 Python 追加整块代码时，片段末尾若没带换行，
+// 就会和原来的下一行粘成一行（`ver_bad = True    allow_root_q = (...)`）。
+// Windows 没有 bash/python，本机所有门禁都看不见，要到云主机 bash 才 SyntaxError。
+// 判定：Python 语句中间夹着三个以上空格又接一个赋值 —— 正常代码不会这么写。
+{
+  const sh = read('scripts/audit-skill.sh').split('\n');
+  let inBlock = null;
+  const glued = [];
+  sh.forEach((line, i) => {
+    const open = line.match(/<<'([A-Z_]+)'/);
+    if (open && !inBlock) {
+      inBlock = open[1];
+      return;
+    }
+    if (inBlock) {
+      if (line.trim() === inBlock) {
+        inBlock = null;
+        return;
+      }
+      if (/(?:True|False|\)|\])\s{3,}[a-z_]\w*\s*=\s*/.test(line)) glued.push(`${i + 1}: ${line.trim().slice(0, 40)}`);
+    }
+  });
+  if (glued.length) problems.push(`.sh 的 heredoc 里有粘连行（拼接片段漏了尾换行，云主机会 SyntaxError）：${glued.join(' | ')}`);
+  else console.log('[OK] .sh 的 heredoc 里没有粘连行');
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

@@ -1,3 +1,9 @@
+## 1.31.8 — 2027-01-01
+
+- 修 1.31.7 的发布事故：新增的 Python 片段末尾没带换行，和 `allow_root_q = (...)` 粘成一行 → 云主机 `bash scripts/audit-skill.sh` 报 `SyntaxError: invalid syntax`（Windows 上审计/自检/守护全绿，因为没人执行那段）。
+- `gate-coverage.mjs` 新增第 6 项巡检：`.sh` 的 heredoc 里出现「语句中间夹三个以上空格又接赋值」的行即 FAIL（拼接漏换行的指纹）。负例实测能拦，正常文件放行。
+- 经验 37 入库（拼接漏尾换行 → 两行粘连），索引与分片表同步，36 → 37 条。
+- `file-map` / `gate-chain` 两处描述补上 CR、heredoc 串味、粘连行三项巡检。
 ## 1.31.7 — 2027-01-01
 
 - 新增第 16 条校验 `versions-date`：`versions.json` 的 `updated` 必须等于 `CHANGELOG` 顶段那一版的日期。此前只比「版本号对不对」，日期悄悄过期全绿——真实场景是改了三处版本、忘了改日期，日后回头看「这版到底哪天发的」就靠猜。

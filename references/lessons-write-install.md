@@ -92,3 +92,10 @@
 - 应执行：拼任何含反引号或反斜杠的文本，一律用**单引号 here-string**（`@'` … `'@`），需要换行就在块里直接换行；确要拼变量再用双引号，且别把 `` `r ``、`` `n ``、`` `t `` 这种组合写进正经文本。
 - 兜底：改完对「关键词是否原样存在」断言一次（`Select-String` / `grep`），别只看替换函数返回成功。
 - 状态：已验证
+## 37. 往文件里追加整块代码，片段末尾没带换行：和下一行粘成一行，本机全绿、云主机 syntax error
+
+- 症状：把一段 Python 插进 `audit-skill.sh` 的 heredoc 前面，Windows 上审计、自检、基线守护全绿；云主机 `bash scripts/audit-skill.sh` 报 `SyntaxError: invalid syntax`，指点在一行「`ver_bad = True    allow_root_q = ('SKILL.md', ...`」——两行被并成了一行。
+- 触发：PowerShell 单引号 here-string 的最后一行**不含**行尾换行，直接 `$块 + $锚点` 拼接，块尾就和锚点粘住了。ps1 那边同样粘了，只是 `}  $var = ...` 恰好还是合法 PowerShell，没炸出来。
+- 应执行：拼块一律先补尾换行——`($块.TrimEnd("`n") + "`n") + $锚点`；改完 `grep -n` 看一眼新块首尾各一行是否各占一行。`gate-coverage.mjs` 已加静态巡检：heredoc 内出现「语句中间夹三个以上空格又接赋值」的行即 FAIL，负例实测能拦。
+- 兜底：Windows 上跑不了 bash 和 python，凡改 `.sh` 必须到云主机 `bash -n` 再算完。
+- 状态：已验证

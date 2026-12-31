@@ -82,7 +82,8 @@ if os.environ.get('PIL_QUICK'):
             elif du != mdu.group(1):
                 print(f'[FAIL] versions.json updated {du} 与 CHANGELOG 顶段日期 {mdu.group(1)} 不一致'); ver_bad = True
         except Exception:
-            print('[FAIL] versions-date 检查时 versions.json 解析失败'); ver_bad = True    allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+            print('[FAIL] versions-date 检查时 versions.json 解析失败'); ver_bad = True
+    allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
     stray = sorted(f for f in os.listdir(root)
                    if os.path.isfile(os.path.join(root, f)) and f not in allow_root_q
                    and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))
@@ -230,7 +231,8 @@ if os.path.exists(vj) and os.path.exists(clp):
     elif not mdu:
         fails.append('CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）')
     elif du != mdu.group(1):
-        fails.append(f'versions.json updated {du} 与 CHANGELOG 顶段日期 {mdu.group(1)} 不一致')allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+        fails.append(f'versions.json updated {du} 与 CHANGELOG 顶段日期 {mdu.group(1)} 不一致')
+allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 stray = sorted(f for f in os.listdir(root)
                if os.path.isfile(os.path.join(root, f)) and f not in allow_root
                and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))
