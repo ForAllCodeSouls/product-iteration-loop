@@ -19,7 +19,8 @@ const ref = (argv.includes('--ref') ? argv[argv.indexOf('--ref') + 1] : '') || '
 const asJson = argv.includes('--json');
 const OWNER = 'ForAllCodeSouls';
 const REPO = 'product-iteration-loop';
-const SKIP_DIR = new Set(['.git', '_state', '_archive', 'node_modules']);
+const SKIP_DIR = new Set(['.git', '_state', '_archive', 'node_modules', 'sec-report']);
+// sec-report 是云主机上本地生成的安全审计产物目录（不进仓库），同 _state/_archive 归「本机状态」
 // versions.json 故意不参与比对：它是每台机器的本地状态（vm 字段各端不同），版本一致性归 check-update 管
 const SKIP_FILE = new Set(['versions.json']);
 const TEXT = /\.(md|mjs|ps1|sh|json|css|txt|yml)$/i;
