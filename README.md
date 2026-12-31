@@ -11,7 +11,7 @@
 ## 它解决什么
 
 - **改完不知道算不算好**：UI 清单、交付清单、安全清单，逐条带验法。
-- **同类坑反复踩**：`references/lessons-learned.md` 沉淀经验，每条带失效边界。
+- **同类坑反复踩**：`references/lessons-learned.md` 是索引 hub（症状速查表 + 分片索引），条目按域分到 `lessons-write-install / lessons-data-backend / lessons-env-ship / lessons-gates-ui`，查到只读命中那几百字。
 - **声称验证其实没验证**：零依赖脚本做真门禁。
   - `scripts/audit-skill.*` — 技能自检（字数预算 / 引用完整性 / 经验索引一致性）
   - `scripts/check-update.mjs` — 版本新鲜度（本地 vs GitHub 上游；连不上就跳过，不报错）
@@ -64,7 +64,11 @@ references/
   apple-design.md           Apple HIG 迁移来的设计评审标准（八原则 / 五透镜 / 数值 token / 报告格式）
   apple-style.css           苹果质感 token 与组件样式，整段可粘进 <style>
   file-map.md               文件分工与触发条件（开工读一次）
-  lessons-learned.md        经验库（每条含失效边界）
+  lessons-learned.md        经验库索引 hub（32 条症状速查 + 分片索引 + 检索口诀）
+  lessons-write-install.md  分片：写盘/安装/编码/模板（第 1,2,6,13,14,15,18,24,26 条）
+  lessons-data-backend.md   分片：SQLite/事务/Fake/错误响应（第 7,8,9,10,21 条）
+  lessons-env-ship.md       分片：真机/多环境同步/副本回滚/预压缩资源（第 11,16,17,19,22,25,28,31 条）
+  lessons-gates-ui.md       分片：门禁/章程轮转/按钮点得到/撤销还原/并发（第 3,4,5,12,20,23,27,29,30,32 条）
   iteration-charter-50.md   长期迭代章程 50 条落地表
   project-patterns.md       项目形态识别与对应策略
   project-agents-template.md 子 Agent 分工模板
