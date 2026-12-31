@@ -28,6 +28,8 @@ jobs:
             node --check "$f" || exit 1
           done
 
+      - name: gate coverage
+        run: node scripts/gate-coverage.mjs
       - name: gate selftest
         run: node scripts/gate-selftest.mjs
       - name: check-update selftest

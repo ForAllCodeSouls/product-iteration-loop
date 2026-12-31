@@ -81,6 +81,9 @@ addCase('必检脚本缺失', () => {
 addCase('根目录多出来路不明的文件', () => {
   fs.writeFileSync(path.join(tmp, 'stray-copy.md'), '# 复制时掉到根目录的副本\n');
 }, true);
+addCase('SKILL.md 涨过字符预算', () => {
+  fs.appendFileSync(path.join(tmp, 'SKILL.md'), '\n' + '超预算'.repeat(2000) + '\n');
+}, true);
 
 let bad = 0;
 for (const c of cases) {

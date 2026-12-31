@@ -30,7 +30,9 @@
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
 | `scripts/contrast.mjs` | 对比度实算（WCAG 2.1，零依赖）：`--fg/--bg` 单对或 `--pairs` 批量，半透明前景自动叠加，不达标退出 10 | 任何要报「4.5:1 达标没」的 UI 批次 |
-| `scripts/gate-selftest.mjs` | 门禁自检：把技能复制到临时目录，造 4 种已知错误（版本不一致 / CHANGELOG 顶段错 / hub 写条目 / 干净副本对照），断言审计该拦的都拦住 | 改完 udit-skill.* 后、发布前、CI |
+| `scripts/gate-selftest.mjs` | 门禁自检：把技能复制到临时目录，造 9 种已知错误（版本不一致 / CHANGELOG 顶段错 / hub 写条目 / hub 超 8k / references 未登记 / 必检脚本缺失 / 根目录多余文件 / 超字符预算 / 干净副本对照），断言审计该拦的都拦住 | 改完 udit-skill.* 后、发布前、CI |
+| `scripts/gate-coverage.mjs` | 门禁基线守护：比对审计 [FAIL] 校验点与自检用例数，低于 `references/gate-registry.md` 基线就 FAIL——防止删校验、删用例把门禁悄悄改松 | 改完审计脚本或自检用例后、发布前、CI |
+| `references/gate-registry.md` | 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 | 加/删校验点或用例时 |
 | `scripts/check-update.mjs` | 版本新鲜度检查：本地版本 vs GitHub 上游版本，四态（UP_TO_DATE / NEWER / LOCAL_AHEAD / UNKNOWN），24h 缓存，不可达即跳过 | 每次调用（第 0 步附带） |
 | `scripts/bind-project.mjs` | 项目绑定：写 `.pil-state.json` + `AGENTS.md` 托管区块，让「这个项目在用本技能」跨会话不丢；`--check` 只读探测 | 每个项目绑一次；之后每轮 `--check` |
 | `versions.json` | 两侧版本登记：`local`（Windows 本机）/ `vm`（云主机），两侧不一致时审计告警 | 每次发布或同步后更新 |

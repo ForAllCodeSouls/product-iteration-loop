@@ -71,3 +71,10 @@
 - 症状：按「标题 A 到标题 B」整章替换后，版本行、预算行、导出命令这些恰好住在这章里的行也没了，CLI 取版本为空。
 - 触发：把章节当独立单元替换，没先看章末还挂着什么。
 - 应执行：切片前用 `grep -n '^## \|^### '` 看清真实边界；替换后校验关键串的**出现次数**（版本行数=1、锚点数=N），不只校验「文件变短了」。
+## 33. 批量改 ps1 后整脚本语法崩：写回时把 UTF-8 BOM 弄丢了
+
+- 症状：用 PowerShell 的 `[IO.File]::WriteAllText($p,$t,(New-Object Text.UTF8Encoding($false)))` 对 `audit-skill.ps1` 做一次字符串替换，之后跑它报 `MissingArrayIndexExpression` 之类的诡异语法错，报错位置还在**没改过**的行。
+- 触发：.ps1 里有中文注释/中文字面量时，Windows PowerShell 5.1 按 BOM 判编码；没有 BOM 就按系统 ANSI（GBK）读，中文变乱码并吃掉引号结构，于是相邻行跟着崩。文件本身没写坏，坏的是「怎么读」。
+- 应执行：改 .ps1 一律用带 BOM 的写法——`New-Object Text.UTF8Encoding($true)`；其它文件（md/mjs/sh/json）用 `$false`。改完先 `powershell -File <脚本> -Quick` 跑一次再往下走，别等审计整体输出。
+- 代价：一次门禁全红，排查了好几分钟才想到是 BOM 而不是替换逻辑。
+- 状态：已验证
