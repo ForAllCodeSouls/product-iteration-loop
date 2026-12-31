@@ -72,6 +72,25 @@ else if (casesNow < casesBase) problems.push(`自检用例被删：实际 ${case
 else if (casesNow > casesBase) warns.push(`自检用例新增到 ${casesNow} 条（基线 ${casesBase}）——把基线改大并写进 CHANGELOG`);
 else console.log(`[OK] 自检用例 ${casesNow} 条，与基线一致`);
 
+// 行尾 CR 巡检：只管 .sh。bash 见到行尾 CR 会把它当成命令的一部分，直接 syntax error，
+// 而 Windows 上改文件极容易带进 CRLF（本轮真踩到：一处替换写回带了 CRLF，云主机 bash 直接
+// syntax error，9 条自检用例却全绿）。.md/.mjs/.ps1 容忍 CRLF，不做这条，免得天天误报。
+const crFiles = [];
+const walk = (rel) => {
+  const p = path.join(root, rel);
+  if (!fs.existsSync(p)) return;
+  if (fs.statSync(p).isDirectory()) {
+    for (const e of fs.readdirSync(p)) walk(path.join(rel, e));
+    return;
+  }
+  if (!rel.endsWith('.sh')) return;
+  if (fs.readFileSync(p, 'utf8').includes('\r')) crFiles.push(rel.split(path.sep).join('/'));
+};
+walk('scripts');
+if (crFiles.length) problems.push(`.sh 行尾混入 CR（bash 会直接 syntax error）：${crFiles.join(', ')}`);
+else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
+
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

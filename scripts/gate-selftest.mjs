@@ -95,7 +95,9 @@ for (const c of cases) {
     mutateError = String(e && e.message);
   }
   const res = runAudit();
-  if (res.code === 2) {
+  // 只有真的缺依赖才算跳过：审计脚本语法被改坏、直接崩掉这类硬故障必须算失败，
+  // 否则写坏的脚本会被当成「环境缺依赖」悄悄放行（本轮真踩到：sh 里混进 CR 导致语法错，9 条用例全绿）。
+  if (res.code === 2 && /command not found|No such file or directory|not recognized as an internal or external command|Permission denied/i.test(res.out)) {
     console.log(`[SKIP] ${c.name}：环境缺少运行审计的依赖（${res.out.trim().split('\n')[0]}）`);
     continue;
   }

@@ -1,3 +1,11 @@
+## 1.30.8 — 2026-12-31
+
+修的是 1.30.7 发布后立刻暴露的两个洞：
+
+- **`audit-skill.sh` 行尾混进 CR，云主机上直接 `syntax error near unexpected token`**。根因是我给 sh 插 `--list-checks` 分支时用了 CRLF，而 bash 会把行尾 CR 当成命令的一部分。已整文件归一为 LF。
+- **9 条门禁自检全绿，却没发现审计脚本已经跑不起来**：`gate-selftest` 把退出码 2 一律当「环境缺依赖」跳过，语法错误（退出码 2）就被悄悄放行。现在只有输出里明确出现 `command not found` / `No such file or directory` / `Permission denied` 才算跳过，其它退出码 2 算硬故障。
+- `gate-coverage.mjs` 新增 `.sh` 行尾 CR 巡检：检出即 FAIL，直接在 Windows 上就能拦住这类「Linux 才会炸」的写法。
+- 经验教训：门禁一旦把「失败」和「跳过」混为一谈，它拦住的只是它自己看得懂的那部分错误。
 ## 1.30.7 — 2026-12-31
 
 - 门禁守护从「数总数」升级成「比对是哪几条」：两份审计脚本各声明一份校验清单（`audit-skill.ps1` 的 `$checkIds` / `audit-skill.sh` 的 `CHECK_IDS`，15 条），`gate-coverage.mjs` 改为按清单比集合。
