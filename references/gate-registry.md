@@ -5,7 +5,7 @@
 为什么要有这个：审计脚本和自检用例都是我自己在改。删掉一条校验、删掉一个用例，跑起来毫无异常——门禁悄悄变松了也没人发现。这里把「门禁现在到底有哪些条」记下来，只增不减。
 
 - audit-checks: size-budget, dangling-ref, refs-registered, lessons-count, lessons-numbering, lessons-range, hub-no-entry, hub-size, todo-marker, scripts-present, versions-local, versions-vm, changelog-top, stray-root, charter-landing
-- gate-cases: 13
+- gate-cases: 14
 
 ## 改这里的规矩
 

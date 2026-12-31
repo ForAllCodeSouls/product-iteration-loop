@@ -89,6 +89,11 @@ addCase('hub 撑过 8000 字符', () => {
 addCase('references 未在分工表登记', () => {
   fs.writeFileSync(path.join(tmp, 'references', 'gate-selftest-tmp.md'), '# 造错用的未登记文件\n');
 }, true);
+// 比「多出一个文件」更常见的错是「正文里名字拼错一位」：悬空引用与未登记同时命中，两种都得拦
+addCase('正文里 references 名字拼错（悬空引用）', () => {
+  const p = path.join(tmp, 'SKILL.md');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('references/gate-chain.md', 'references/gate-chainx.md'));
+}, true);
 addCase('必检脚本缺失', () => {
   fs.rmSync(path.join(tmp, 'scripts', 'contrast.mjs'), { force: true });
 }, true);
