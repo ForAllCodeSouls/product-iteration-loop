@@ -29,12 +29,17 @@ if ($Quick) {
       $entriesQ += ([regex]::Matches($stQ, '(?m)^## \d+\.')).Count
     }
   }
+  $hubExtraQ = $false; $hubLongQ = $false
+  if (Test-Path -LiteralPath $lpQ) {
+    $hubExtraQ = ([regex]::Matches($ltQ, '(?m)^## \d+\.')).Count -gt 0
+    $hubLongQ = $ltQ.Length -gt 8000
+  }
   $nQ = $text.Length
   $refDir = Join-Path $root 'references'
   $allRefs = @()
   if (Test-Path -LiteralPath $refDir) { $allRefs = @(Get-ChildItem -LiteralPath $refDir -Filter *.md | ForEach-Object { $_.Name }) }
   $unlistedQ = @($allRefs | Where-Object { -not $text.Contains('references/' + $_) })
-  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0)
+  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ
   $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
   Write-Output "$tag v$(if ($ver) { $ver } else { '?' }) | $nQ chars | refs $($refsQ.Count - $missingQ.Count)/$($refsQ.Count) | lessons $entriesQ/$idxQ | scripts $($needQ.Count - $missQ.Count)/$($needQ.Count)"
   $sd = Join-Path $root '_state'; $sf = Join-Path $sd 'last-call.json'
@@ -45,6 +50,8 @@ if ($Quick) {
   if ($missingQ.Count) { Write-Output ('[FAIL] 悬空引用：' + ($missingQ -join ', ')) }
   if ($missQ.Count) { Write-Output ('[FAIL] 缺少脚本：' + ($missQ -join ', ')) }
   if ($entriesQ -ne $idxQ) { Write-Output "[FAIL] 经验索引不一致：$entriesQ / $idxQ" }
+  if ($hubExtraQ) { Write-Output "[FAIL] hub 里出现了条目原文：条目只放分片，hub 只放索引" }
+  if ($hubLongQ) { Write-Output "[FAIL] hub 过长（>8000 字符）：索引 hub 不该长过 8k" }
   if (-not $ver) { Write-Output '[FAIL] 正文找不到版本行「当前版本：x.y.z」' }
   if ($unlistedQ.Count) { Write-Output ('[FAIL] references 未在分工表登记：' + ($unlistedQ -join ', ')) }
   if ($nQ -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $nQ) 字符（阈值 3000），先收敛再加" }

@@ -44,10 +44,12 @@ if os.environ.get('PIL_QUICK'):
         idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', lt, re.M))
         for sp in shards:
             entries += len(re.findall(r'(?m)^## \d+\.', io.open(sp, encoding='utf-8').read()))
+    hub_extra = bool(os.path.exists(lp) and re.findall(r'(?m)^## \d+\.', io.open(lp, encoding='utf-8').read()))
+    hub_long = bool(os.path.exists(lp) and len(io.open(lp, encoding='utf-8').read()) > 8000)
     n = len(text)
     allrefs = sorted(f for f in os.listdir(os.path.join(root, 'references')) if f.endswith('.md'))
     unlisted = [f for f in allrefs if 'references/' + f not in text]
-    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted)
+    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted or hub_extra or hub_long)
     print(('[FAIL]' if bad_ else '[OK]') + f' v{ver or "?"} | {n} chars | refs {len(refs)-len(missing)}/{len(refs)} | lessons {entries}/{idx} | scripts {len(need)-len(miss)}/{len(need)}')
     sd = os.path.join(root, '_state'); sf = os.path.join(sd, 'last-call.json')
     prev = None
@@ -61,6 +63,8 @@ if os.environ.get('PIL_QUICK'):
     if missing: print('[FAIL] 悬空引用：' + ', '.join(missing))
     if miss: print('[FAIL] 缺少脚本：' + ', '.join(miss))
     if entries != idx: print(f'[FAIL] 经验索引不一致：{entries} / {idx}')
+    if hub_extra: print('[FAIL] hub 里出现了条目原文：条目只放分片，hub 只放索引')
+    if hub_long: print('[FAIL] hub 过长（>8000 字符）：索引 hub 不该长过 8k')
     if not ver: print('[FAIL] 正文找不到版本行「当前版本：x.y.z」')
     if unlisted: print('[FAIL] references 未在分工表登记：' + ', '.join(unlisted))
     if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
