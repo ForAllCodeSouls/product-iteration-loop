@@ -1,3 +1,8 @@
+## 1.30.0 — 2026-12-31
+
+- 正文三处「第 N 条」补上所在分片（第 28/11 条 → `lessons-env-ship.md`，第 3 条 → `lessons-gates-ui.md`），省掉一次 grep。
+- 两份审计新增两条硬校验：**hub 里不许出现条目原文**（堵住「直接往 hub 写条目、索引不更新」的懒法）、**hub 长度 ≤ 8k**（索引膨胀会抵消分片的收益）。
+- `scripts/check-update.mjs` 新增 `--selftest`：实跑 `git ls-remote` 并校验 40 位 sha；CI 里加了一步跑它，避免这条分支只过 `node --check` 从没真跑过。
 ## 1.29.3 — 2026-12-31
 
 - `scripts/check-update.mjs` 在 `LOCAL_AHEAD_RAW` 时补一步 `git ls-remote` 交叉印证：直接打印远端 HEAD sha（不走 CDN、不需要 token、不占 api 配额），和你 push 后打印的 sha 一比就知道是「缓存滞后」还是「真有未发布改动」，不用再靠等 1–2 分钟猜。

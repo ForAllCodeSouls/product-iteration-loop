@@ -100,6 +100,10 @@ if (Test-Path -LiteralPath $lessonsPath) {
     $nums += [regex]::Matches($st, '(?m)^## (\d+)\.') | ForEach-Object { [int]$_.Groups[1].Value }
   }
   $entries = $nums.Count
+  if (([regex]::Matches($lt, '(?m)^## \d+\.')).Count -gt 0) {
+    [void]$fails.Add('hub 里出现了条目原文：条目只放分片，hub 只放索引与检索口诀')
+  }
+  if ($lt.Length -gt 8000) { [void]$fails.Add("hub 过长（$($lt.Length) 字符）：索引 hub 不该长过 8k") }
   Write-Output "[INFO] lessons entries = $entries ($($shardFiles.Count) shards), index rows = $idx"
   $dupN = @($nums | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
   if ($dupN.Count -gt 0) { [void]$fails.Add("Duplicate lesson numbers: $($dupN -join ',')") }

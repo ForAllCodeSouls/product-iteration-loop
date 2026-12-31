@@ -95,6 +95,16 @@ function remoteHeadSha() {
     return m ? m[1] : null;
   } catch { return null; }
 }
+// 自测：验证 git ls-remote 这条路真的能拿到 40 位 sha（CI 里跑，防止改动只过 node --check 没跑过）
+if (flag('selftest')) {
+  const sha = remoteHeadSha();
+  if (sha && /^[0-9a-f]{40}$/.test(sha)) {
+    console.log(`[SELFTEST] git ls-remote OK: ${sha.slice(0, 7)}`);
+    process.exit(0);
+  }
+  console.log('[SELFTEST] FAIL: git ls-remote 拿不到远端 HEAD（检查 git 是否可用、网络是否通）');
+  process.exit(1);
+}
 async function fetchRemote() {
   // 源 1：api contents —— 实时、无 CDN 缓存，是唯一可信的「远端最新」来源。
   // 匿名限速 60 次/小时，配合 24h 本地缓存一天最多 1 次，远够用。

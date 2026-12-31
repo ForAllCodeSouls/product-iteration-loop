@@ -121,6 +121,8 @@ if os.path.exists(lessons_p):
         st = io.open(sp, encoding='utf-8').read()
         entries += len(re.findall(r'(?m)^## \d+\.', st))
         nums += [int(x) for x in re.findall(r'(?m)^## (\d+)\.', st)]
+    check(len(re.findall(r'(?m)^## \d+\.', hub_t)) == 0, 'hub 里出现了条目原文：条目只放分片，hub 只放索引')
+    check(len(hub_t) <= 8000, f'hub 过长（{len(hub_t)} 字符）：索引 hub 不该长过 8k')
     print(f'[INFO] 经验条目 {entries} 条（{len(shard_ps)} 个分片）/ 索引行 {idx} 行')
     check(entries == idx, f'索引与条目不一致：条目 {entries}，索引 {idx}（每条经验都要在索引表里出现）')
     dup = sorted({x for x in nums if nums.count(x) > 1})

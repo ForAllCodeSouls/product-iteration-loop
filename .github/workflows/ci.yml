@@ -28,6 +28,8 @@ jobs:
             node --check "$f" || exit 1
           done
 
+      - name: check-update selftest
+        run: node scripts/check-update.mjs --selftest
       - name: contrast selftest
         run: |
           node scripts/contrast.mjs --fg "#ffffff" --bg "#0071ec"

@@ -85,7 +85,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - 全部文件（18 个 references + 1 个样式资产、9 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.29.3（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.30.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -177,7 +177,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | 桌面正常、手机上或真机上不对（打不开 / 空白 / 样式乱） | 验 | 真机走 `references/lessons-learned.md` 真机验证那条 + `scripts/viewport-check.mjs`；桌面 headless 结论不能替代真机 |
 | 对比度 / 字号 / 点按区域不达标，或要做无障碍评审 | 验 | `references/apple-design.md` 第二、七节 + `node scripts/contrast.mjs --fg … --bg …` 实算 |
 | 证书 / 域名 / 反向代理 / 跨域 / 内网穿透 | 交付发布 | `references/env-matrix.md` 部署维度 + `references/security-checklist.md` 响应头与暴露面 |
-| 技能文件莫名变少、版本号退回旧版、审计却说没问题 | 验 | `references/lessons-learned.md` 第 28 条 + `node scripts/check-update.mjs --force`（审计只查自洽，不查是否最新） |
+| 技能文件莫名变少、版本号退回旧版、审计却说没问题 | 验 | `references/lessons-learned.md` 第 28 条（在 `references/lessons-env-ship.md`） + `node scripts/check-update.mjs --force`（审计只查自洽，不查是否最新） |
 | 一次要动好几个模块或多个项目并行 | 交付发布 | 「批次边界」先拆批 |
 | 没人提问、让我自己找活 | 巡检 | 「无人提问时的主动推进」 |
 | 只贴一段报错或一张截图，没说要求 | 修 / 做 | 先按内容判形态，缺关键信息才问 |
@@ -417,7 +417,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
    - 对 Python 项目，检查编译、依赖锁定、启动脚本、配置模板、数据目录、日志目录和打包内容；不要把本地数据库、密钥、日志和用户数据打进交付包。
    - 若有体积基线，构建后对比；明显增大时说明原因，不能只报“构建成功”。
    - 交付前尽量生成 SHA-256 或等价校验和，并确认压缩包可列出、可解压、关键文件存在、版本信息可读取。
-   - 逐项门禁表见 `references/delivery-checklist.md` 第 1–2 节；体积三态门禁的具体做法见 `references/lessons-learned.md` 第 3 条。
+   - 逐项门禁表见 `references/delivery-checklist.md` 第 1–2 节；体积三态门禁的具体做法见 `references/lessons-learned.md` 第 3 条（在 `references/lessons-gates-ui.md`）。
 
 6. **运行与健康检查**
    - 启动服务后访问健康检查、首页、关键接口和错误兜底页。
@@ -435,7 +435,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
    - 接口报错、超时、离线、5xx、401/403、数据格式异常时显示友好兜底，不向用户暴露堆栈、SQL、文件绝对路径、内部服务地址或密钥。
    - 检查键盘操作、焦点环、Esc/返回关闭、弹层焦点陷阱、图标按钮可访问名称、颜色不只作为唯一状态标识、触控区域、安全区和平台原生导航行为。
    - 有条件时进行浏览器截图、视觉回归、模拟器、真机或自动化交互验证；没有真实浏览器、真机、模拟器或截图时，必须标注未完成视觉/真机验收并提供手工步骤。
-   - 完整勾选表（状态矩阵、深色专项、可访问性、格式化）见 `references/ui-checklist.md`；移动端页面问题必须真机验证的案例见 `references/lessons-learned.md` 第 11 条。
+   - 完整勾选表（状态矩阵、深色专项、可访问性、格式化）见 `references/ui-checklist.md`；移动端页面问题必须真机验证的案例见 `references/lessons-learned.md` 第 11 条（在 `references/lessons-env-ship.md`）。
 
 8. **文档与版本同步**
    - 更新 `CHANGELOG.md`、版本号、README、部署文档、接口说明、配置示例和已知限制。
