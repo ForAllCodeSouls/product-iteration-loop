@@ -1,3 +1,7 @@
+## 1.31.18 — 2027-01-01
+
+- `healthcheck.mjs` 新增第六步「CI 两侧同判」（`--online` 才有）：读最近一次 CI 记录，打一行 `✓ bash 20/20 · ✓ pwsh 20/20（<sha> success）`。本机只有 PowerShell、云主机只有 bash，两侧同判的事实只有 CI 能证明；查不到（无网/限流）就跳过，仍属参考项不影响退出码。
+- `references/file-map.md` 体检单描述补上「六步 + 三项参考」。
 ## 1.31.17 — 2027-01-01
 
 - `gate-selftest.mjs` 支持环境变量 `PIL_AUDIT_IMPL=sh|ps1` 强制指定验哪一侧审计；CI 里两侧各跑一整套 20 条用例，同一份错的预期结论不再靠「退出码是否相等」间接推断。

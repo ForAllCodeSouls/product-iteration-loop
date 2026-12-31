@@ -78,6 +78,39 @@ if (online) {
   steps.push({ name: '内容漂移', code: 0, note: '跳过（加 --online 才联网）', ms: 0, hard: false, skip: true });
 }
 
+// 6) CI 两侧同判：联网读最近一次 CI，确认 `.sh` 与 `.ps1` 各自那套用例都真跑过并通过。
+// 本机只有 PowerShell、云主机只有 bash，两头都验不了「另一侧」；只有 CI 日志能证明两侧都同判。
+// 参考项：查不到（无网/限流私有仓库）就跳过，绝不把体检弄红。
+if (online) {
+  const t0 = Date.now();
+  const api = (u) => fetch(u, {
+    headers: { 'User-Agent': 'product-iteration-loop/healthcheck', Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(6000),
+  }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const runs = await api('https://api.github.com/repos/ForAllCodeSouls/product-iteration-loop/actions/runs?per_page=1');
+  const run = runs && runs.workflow_runs && runs.workflow_runs[0];
+  if (!run) {
+    steps.push({ name: 'CI 两侧同判', code: 0, note: '跳过（查不到 CI 记录：无网或被限流）', ms: Date.now() - t0, hard: false, skip: true });
+  } else {
+    const jobs = await api(`https://api.github.com/repos/ForAllCodeSouls/product-iteration-loop/actions/runs/${run.id}/jobs`);
+    const names = ((jobs && jobs.jobs && jobs.jobs[0] && jobs.jobs[0].steps) || []).map((s) => `${s.name}|${s.conclusion}`);
+    const side = (k) => names.find((n) => n.includes(`gate selftest（${k} 侧`));
+    const okSh = side('bash') && side('bash').endsWith('|success');
+    const okPs = side('pwsh') && side('pwsh').endsWith('|success');
+    const done = run.status === 'completed';
+    const brief = `${okSh ? '✓' : '✗'} bash 20/20 · ${okPs ? '✓' : '✗'} pwsh 20/20（${run.head_sha.slice(0, 7)} ${run.conclusion || run.status}）`;
+    steps.push({
+      name: 'CI 两侧同判',
+      code: done && run.conclusion === 'success' && okSh && okPs ? 0 : 1,
+      note: done ? brief : `CI 还在跑（${run.status}）${brief}`,
+      ms: Date.now() - t0,
+      hard: false,
+    });
+  }
+} else {
+  steps.push({ name: 'CI 两侧同判', code: 0, note: '跳过（加 --online 才联网）', ms: 0, hard: false, skip: true });
+}
+
 const mark = (s) => (s.skip ? '跳过' : s.code === 0 ? '通过' : s.hard ? '失败' : '参考');
 const width = Math.max(...steps.map((s) => s.name.length));
 
