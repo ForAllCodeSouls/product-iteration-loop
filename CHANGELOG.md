@@ -1,3 +1,10 @@
+## 1.31.13 — 2027-01-01
+
+- `gate-coverage.mjs` 新增第 7 项「编码守护」：含中文的 `.ps1` 必须带 UTF8 BOM（PowerShell 5.1 会按 GBK 读成乱码并把整份脚本写崩）、其余文本文件不许带 BOM（`.sh` 多 BOM 会让 `#!/bin/bash` 失效）。扫 `scripts`/`references`/`docs`/`.github`/根目录，跳过 `.git`、`node_modules`、`_state`、`_archive`、`sec-report`。
+- 这一项直接照着一类反复出事的坑装：此前「中文文件被写坏」发生过两次，一次是本机改 ps1 丢 BOM、一次是把 shell 块插进 heredoc，两次本机全绿、要到另一侧才崩。
+- 顺带体检结果：`install.ps1`、`update.ps1` 是纯 ASCII 无 BOM，按新规则放行（不强制，一旦加了中文就会在这里被拦），不做无意义改写。
+- `gate-selftest` 增第 19 条用例「含中文的 .ps1 丢了 BOM」（先断言原文件真有 BOM，再剥掉），`gate-cases` 基线 18 → 19；`gate-chain`/`file-map`/`rule-coverage` 三份文档的条数与坑源同步。
+
 ## 1.31.12 — 2027-01-01
 
 - 新增 `references/rule-coverage.md`（纪律 vs 校验对照表）：逐条回答「这条硬规矩是机器拦的，还是只能靠人」。第一节列 21 条机器可测规矩各自落到哪个 `check:<id>` / `case:<id>`，第二节列 8 条只能人工的规矩并**必须**写清为什么机器拦不住。

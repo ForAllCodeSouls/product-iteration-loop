@@ -161,6 +161,14 @@ addCase('体检单遇守护失败须报失败', () => {
   fs.writeFileSync(sh, fs.readFileSync(sh, 'utf8').replace(' stray-root', ''));
 }, true, 'healthcheck');
 
+// 编码守护自己的用例：含中文的 .ps1 丢了 BOM。这一条背后是真事故——helper 脚本没 BOM，
+// PowerShell 5.1 按 GBK 读中文变乱码再写回，整份审计脚本语法崩；本机跑不出来，只能靠静态体检。
+addCase('含中文的 .ps1 丢了 BOM', () => {
+  const p = path.join(tmp, 'scripts', 'audit-skill.ps1');
+  const buf = fs.readFileSync(p);
+  if (!(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf)) throw new Error('原文件本来就没有 BOM，用例前提不成立');
+  fs.writeFileSync(p, buf.subarray(3));
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

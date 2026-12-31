@@ -149,6 +149,45 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   else console.log('[OK] .sh 的 heredoc 里没有粘连行');
 }
 
+// 编码守护：BOM 与行尾。
+// 这一条是给「中文文件被写坏」这个反复出现的坑装的保险：.ps1 少 BOM 又含中文 → PowerShell 5.1 按 GBK 读，
+// 中文变乱码再写回，整份脚本语法崩（真踩过两次大事故）；.sh 多 BOM → `#!/bin/bash` 失效。
+// 这两种错本机都跑不出来（Windows 没 bash、ps1 崩了才看得见），只能靠静态体检。
+// 判定：含非 ASCII 的 .ps1 必须带 BOM（纯 ASCII 的 .ps1 不强制，但一旦加了中文就会在这里被拦）；
+// 其余文本文件一律不许带 BOM。
+{
+  const TEXT = new Set(['.ps1', '.sh', '.mjs', '.js', '.json', '.md', '.css', '.yml', '.yaml', '.txt']);
+  const SKIP = new Set(['.git', 'node_modules', '_state', '_archive', 'sec-report']);
+  const noBom = [];
+  const extraBom = [];
+  let ps1Checked = 0;
+  const walkAll = (rel) => {
+    const abs = path.join(root, rel);
+    let st;
+    try { st = fs.statSync(abs); } catch { return; }
+    if (st.isDirectory()) {
+      if (SKIP.has(path.basename(rel))) return;
+      for (const e of fs.readdirSync(abs)) walkAll(path.join(rel, e));
+      return;
+    }
+    const ext = path.extname(rel).toLowerCase();
+    if (!TEXT.has(ext)) return;
+    const buf = fs.readFileSync(abs);
+    const hasBom = buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf;
+    const body = hasBom ? buf.subarray(3) : buf;
+    const nonAscii = body.some((c) => c >= 0x80);
+    const show = rel.split(path.sep).join('/');
+    if (ext === '.ps1') {
+      ps1Checked++;
+      if (nonAscii && !hasBom) noBom.push(show);
+    } else if (hasBom) extraBom.push(show);
+  };
+  walkAll('.');
+  if (noBom.length) problems.push(`.ps1 含中文却没有 UTF8 BOM（PowerShell 5.1 会按 GBK 读成乱码并崩）：${noBom.join(', ')}`);
+  if (extraBom.length) problems.push(`不该带 BOM 的文本文件带了 BOM（.sh 会让 shebang 失效）：${extraBom.join(', ')}`);
+  if (!noBom.length && !extraBom.length) console.log(`[OK] 编码分工正确：${ps1Checked} 个 .ps1 该带 BOM 的都带了，其余文本无 BOM`);
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);
