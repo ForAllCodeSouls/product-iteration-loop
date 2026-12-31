@@ -19,7 +19,7 @@ bad() { printf '[FAIL] %s\n' "$*"; fail=1; }
 ok()  { say "[ OK ] $*"; }
 
 python3 - <<'PY'
-import io, os, re, sys
+import io, os, re, sys, glob
 import json, datetime
 
 root = os.getcwd()
@@ -104,22 +104,28 @@ top = sorted(sections, key=lambda x: -x[1])[:5]
 print('[INFO] 章节体积 Top5：')
 for name, size in top: print(f'       {size:>6}  {name}')
 
-# 4) 经验条目数 vs 索引表行数
+# 4) 经验条目数 vs 索引表行数（条目分散在 lessons-*.md 分片里，索引留在 lessons-learned.md）
 lessons_p = os.path.join(root, 'references', 'lessons-learned.md')
+shard_ps = sorted(p for p in glob.glob(os.path.join(root, 'references', 'lessons-*.md'))
+                  if os.path.basename(p) != 'lessons-learned.md')
 if os.path.exists(lessons_p):
-    lt = io.open(lessons_p, encoding='utf-8').read()
-    entries = len(re.findall(r'^## \d+\.', lt, re.M))
-    idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', lt, re.M))
-    print(f'[INFO] 经验条目 {entries} 条 / 索引行 {idx} 行')
+    hub_t = io.open(lessons_p, encoding='utf-8').read()
+    idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', hub_t, re.M))
+    check(len(shard_ps) > 0 or len(re.findall(r'^## \d+\.', hub_t, re.M)) > 0,
+          '经验库既没有分片也没有条目：检查 references/lessons-*.md 是否被回滚掉了')
+    entries = 0; nums = []
+    for sp in shard_ps:
+        st = io.open(sp, encoding='utf-8').read()
+        entries += len(re.findall(r'(?m)^## \d+\.', st))
+        nums += [int(x) for x in re.findall(r'(?m)^## (\d+)\.', st)]
+    print(f'[INFO] 经验条目 {entries} 条（{len(shard_ps)} 个分片）/ 索引行 {idx} 行')
     check(entries == idx, f'索引与条目不一致：条目 {entries}，索引 {idx}（每条经验都要在索引表里出现）')
-    nums = [int(x) for x in re.findall(r'^## (\d+)\.', lt, re.M)]
     dup = sorted({x for x in nums if nums.count(x) > 1})
     check(not dup, f'经验编号重复：{dup}（新增条目接最大号往后排）')
     check(sorted(nums) == list(range(1, len(nums) + 1)), f'经验编号不是 1..{len(nums)} 连续：{sorted(nums)}')
     for m in re.finditer(r'第 (\d+) 条', text):
         k = int(m.group(1))
         if k > entries: fails.append(f'正文引用了不存在的经验条目：第 {k} 条（现有 {entries} 条）')
-
 # 5) 过期数字：正文写了「当前约 Xk 字符」但与实际不符
 m = re.search(r'当前约\s*([\d.]+)k\s*字符', text)
 if m:

@@ -19,10 +19,15 @@ if ($Quick) {
   $missQ = @($needQ | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root ($_ -replace '/', '\'))) })
   $entriesQ = 0; $idxQ = 0
   $lpQ = Join-Path $root 'references\lessons-learned.md'
+  $shardQ = @(Get-ChildItem -LiteralPath (Join-Path $root 'references') -Filter 'lessons-*.md' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne 'lessons-learned.md' })
   if (Test-Path -LiteralPath $lpQ) {
     $ltQ = [System.IO.File]::ReadAllText($lpQ, [System.Text.Encoding]::UTF8)
-    $entriesQ = ([regex]::Matches($ltQ, '(?m)^## \d+\.')).Count
     $idxQ = ([regex]::Matches($ltQ, '(?m)^\|.*\|\s*\d+\s*\|\s*$')).Count
+    foreach ($sq in $shardQ) {
+      $stQ = [System.IO.File]::ReadAllText($sq.FullName, [System.Text.Encoding]::UTF8)
+      $entriesQ += ([regex]::Matches($stQ, '(?m)^## \d+\.')).Count
+    }
   }
   $nQ = $text.Length
   $refDir = Join-Path $root 'references'
@@ -86,11 +91,16 @@ $acc.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 5 | 
 $lessonsPath = Join-Path $root 'references\lessons-learned.md'
 if (Test-Path -LiteralPath $lessonsPath) {
   $lt = [System.IO.File]::ReadAllText($lessonsPath, [System.Text.Encoding]::UTF8)
-  $entries = ([regex]::Matches($lt, '(?m)^## \d+\.')).Count
+  $shardFiles = @(Get-ChildItem -LiteralPath (Join-Path $root 'references') -Filter 'lessons-*.md' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne 'lessons-learned.md' })
   $idx = ([regex]::Matches($lt, '(?m)^\|.*\|\s*\d+\s*\|\s*$')).Count
-  Write-Output "[INFO] lessons entries = $entries, index rows = $idx"
-  if ($entries -ne $idx) { [void]$fails.Add("Index mismatch: entries $entries vs index rows $idx") }
-  $nums = [regex]::Matches($lt, '(?m)^## (\d+)\.') | ForEach-Object { [int]$_.Groups[1].Value }
+  $nums = @()
+  foreach ($sf in $shardFiles) {
+    $st = [System.IO.File]::ReadAllText($sf.FullName, [System.Text.Encoding]::UTF8)
+    $nums += [regex]::Matches($st, '(?m)^## (\d+)\.') | ForEach-Object { [int]$_.Groups[1].Value }
+  }
+  $entries = $nums.Count
+  Write-Output "[INFO] lessons entries = $entries ($($shardFiles.Count) shards), index rows = $idx"
   $dupN = @($nums | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
   if ($dupN.Count -gt 0) { [void]$fails.Add("Duplicate lesson numbers: $($dupN -join ',')") }
   $sortedN = @($nums | Sort-Object)

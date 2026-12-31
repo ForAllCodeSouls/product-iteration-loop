@@ -82,9 +82,10 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 
 `SKILL.md` 只放工作流、门禁、判断标准和禁止事项；清单、案例、细则放 `references/`，按需读取。
 
-- 全部文件（14 个 references + 1 个样式资产、9 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
+- 全部文件（18 个 references + 1 个样式资产、9 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
+- 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.28.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.29.0（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -382,7 +383,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 
 每一轮都按以下顺序执行，不允许跳过验证直接交付：
 
-开工前提：先用本轮主题的关键词（如「升级安装」「体积门禁」「mtime」「Service Worker」「SQLite 批量」）在 `references/lessons-learned.md` 搜一遍，命中就按其「应执行」落地并在交付说明里注明；没有命中再自行判断。涉及 UI 批次读 `references/ui-checklist.md`，涉及可交付版本读 `references/delivery-checklist.md`。
+开工前提：先用本轮主题的关键词（如「升级安装」「体积门禁」「mtime」「Service Worker」「SQLite 批量」）在 `references/lessons-*.md` 搜一遍（`lessons-learned.md` 是索引 hub，条目按域分片，先看它的分片索引表定位），命中就按其「应执行」落地并在交付说明里注明；没有命中再自行判断。涉及 UI 批次读 `references/ui-checklist.md`，涉及可交付版本读 `references/delivery-checklist.md`。
 
 1. **复现与定位**
    - 用最小步骤复现问题；没有复现条件时，明确说明是静态推断、日志推断还是模拟验证。
@@ -660,7 +661,7 @@ powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1    # Windows（
 ```bash
 python3 -c "print(len(open('SKILL.md',encoding='utf-8').read()))"
 grep -o "references/[a-z-]*\.md" SKILL.md | sort -u | while read f; do [ -f "$f" ] || echo "MISSING $f"; done
-grep -c "^## [0-9]" references/lessons-learned.md
+grep -c "^## [0-9]" references/lessons-*.md
 ```
 
 审计结果要落成具体增删改；没发现问题就明说「本轮未修改 Skill」，不为更新而更新。
@@ -672,7 +673,7 @@ grep -c "^## [0-9]" references/lessons-learned.md
 
 - `SKILL.md`：稳定的工作流、强制门禁、默认实践和交付格式。
 - `CHANGELOG.md`：Skill 自身的版本、变更原因、影响范围、验证依据和回滚方式。
-- `references/lessons-learned.md`：已在真实项目中验证的故障复盘、有效命令、踩坑记录和适用条件。
+- `references/lessons-learned.md` + `lessons-write-install.md` / `lessons-data-backend.md` / `lessons-env-ship.md` / `lessons-gates-ui.md`：已在真实项目中验证的故障复盘、有效命令、踩坑记录和适用条件。hub 只放索引与检索口诀，条目按症状域分片，单次检索只读命中那几百字。
 - `references/ui-checklist.md`：可复制的多端 UI、适配、深色模式、无障碍、安全区和平台规范验收清单。
 - `references/delivery-checklist.md`：构建、测试、签名、真机/模拟器、部署、校验和、文档、打包和交付门禁。
 - `references/project-patterns.md`：不同技术栈和端形态的可复用模式，例如单文件网页、小程序、Android/iOS、PC 客户端、Go 单二进制、Python 标准库服务、SQLite 本地面板、Android/Termux 部署等。
