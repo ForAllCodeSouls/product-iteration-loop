@@ -163,6 +163,8 @@ if (Test-Path -LiteralPath $vjP) {
     $vvP = Get-Content -LiteralPath $vjP -Raw -Encoding UTF8 | ConvertFrom-Json
     Write-Output "[INFO] versions.json local=$($vvP.local) vm=$($vvP.vm)"
     if ($vvP.local -and $vvP.vm -and $vvP.local -ne $vvP.vm) { Write-Output "[WARN] 两侧版本不一致：本机 $($vvP.local) / 云主机 $($vvP.vm) —— 先同步再继续" }
+    if ($vvP.local -and $verX -and $vvP.local -ne $verX) { [void]$fails.Add("versions.json local $($vvP.local) vs 正文 当前版本 $verX（改版本时三处一起改）") }
+    if ($vvP.vm -and $verX -and $vvP.vm -ne $verX) { Write-Output "[WARN] versions.json vm $($vvP.vm) 与正文 $verX 不一致 —— 另一侧还没同步，同步前别发布" }
   } catch { [void]$fails.Add('versions.json 解析失败') }
 } else { Write-Output '[INFO] no versions.json, skip cross-side check' }
 $clP2 = Join-Path $root 'CHANGELOG.md'

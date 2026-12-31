@@ -171,6 +171,10 @@ if os.path.exists(vj):
         print(f'[INFO] versions.json local={lo} vm={vm_}')
         if lo and vm_ and lo != vm_:
             print(f'[WARN] 两侧版本不一致：本机 {lo} / 云主机 {vm_} —— 先同步再继续')
+        if lo and verX and lo != verX:
+            fails.append(f'versions.json local {lo} vs 正文 当前版本 {verX}（改版本时三处一起改）')
+        if vm_ and verX and vm_ != verX:
+            print(f'[WARN] versions.json vm {vm_} 与正文 {verX} 不一致 —— 另一侧还没同步，同步前别发布')
     except Exception as e:
         fails.append(f'versions.json 解析失败：{e}')
 else:
