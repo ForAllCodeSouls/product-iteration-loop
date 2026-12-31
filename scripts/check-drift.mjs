@@ -20,6 +20,8 @@ const asJson = argv.includes('--json');
 const OWNER = 'ForAllCodeSouls';
 const REPO = 'product-iteration-loop';
 const SKIP_DIR = new Set(['.git', '_state', '_archive', 'node_modules']);
+// versions.json 故意不参与比对：它是每台机器的本地状态（vm 字段各端不同），版本一致性归 check-update 管
+const SKIP_FILE = new Set(['versions.json']);
 const TEXT = /\.(md|mjs|ps1|sh|json|css|txt|yml)$/i;
 
 if (path.basename(root) !== REPO) {
@@ -38,7 +40,7 @@ function localFiles() {
       const abs = path.join(dir, e.name);
       const rel = path.relative(root, abs).split(path.sep).join('/');
       if (e.isDirectory()) walk(abs);
-      else if (e.isFile()) out.set(rel, sha(fs.readFileSync(abs), rel));
+      else if (e.isFile() && !SKIP_FILE.has(rel)) out.set(rel, sha(fs.readFileSync(abs), rel));
     }
   };
   walk(root);
@@ -80,7 +82,7 @@ function untar(buf) {
     if (type === '0' || type === '') {
       // 去掉 "<repo>-<ref>/" 前缀
       const rel = name.split('/').slice(1).join('/');
-      if (rel && !SKIP_DIR.has(rel.split('/')[0])) out.set(rel, sha(body, rel));
+      if (rel && !SKIP_DIR.has(rel.split('/')[0]) && !SKIP_FILE.has(rel)) out.set(rel, sha(body, rel));
     }
     off += 512 + Math.ceil(size / 512) * 512;
   }
