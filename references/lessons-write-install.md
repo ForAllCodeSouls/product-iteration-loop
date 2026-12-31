@@ -78,3 +78,10 @@
 - 应执行：改 .ps1 一律用带 BOM 的写法——`New-Object Text.UTF8Encoding($true)`；其它文件（md/mjs/sh/json）用 `$false`。改完先 `powershell -File <脚本> -Quick` 跑一次再往下走，别等审计整体输出。
 - 代价：一次门禁全红，排查了好几分钟才想到是 BOM 而不是替换逻辑。
 - 状态：已验证
+## 34. 往 .sh 的 python heredoc 前面插 shell 块：本机全绿，云主机一跑就 syntax error
+
+- 症状：给 `audit-skill.sh` 补一段收尾 printf，Windows 上 `audit-skill.ps1 -Quick`、`gate-coverage`、`gate-selftest` 全绿；到云主机 `bash scripts/audit-skill.sh` 报 `SyntaxError: invalid syntax. Perhaps you forgot a comma?`，指点落在 `if [ "$fail" -eq 0 ]; then` 那一行。
+- 触发：替换锚点选的是文件末尾的 `PYEOF` + `exit $fail`，新块被拼在 `PYEOF` **之前**，于是 shell 语句进了 `python3 - <<'PYEOF' ... PYEOF` 块内部。Windows 没有 bash，本机根本没人执行这段，所以所有门禁都看不见。
+- 应执行：改 sh 的收尾一律以「heredoc 结束符在哪行」为锚（先 `grep -n PYEOF`），新 shell 块插在 `PYEOF` **之后**；改完必须到云主机 `bash -n scripts/audit-skill.sh` 或直接跑一次全量审计。现 `gate-coverage.mjs` 已加静态巡检：heredoc 内出现 `if [ / fi / done / printf "<...> / VAR=$( / ; then` 一律 FAIL，未闭合也 FAIL。
+- 代价：一次发布已推 GitHub，回滚到云主机才发现，白跑一轮同步。
+- 状态：已验证

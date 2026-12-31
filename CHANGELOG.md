@@ -8,6 +8,9 @@
 - `gate-selftest` 加 `runHealthcheck()`、`target: 'healthcheck'`，判定文案按目标打印「审计/守护/体检单退出码」。
 - 顺手对齐两处陈旧：`SKILL.md` 文件分工段「11 个 scripts」→ 12；`file-map` 里「造 11 种错误」→ 13 种并补上体检单两条。
 - 修 1.31.1 只修了一半：那次的「优先取带版本号那行」只在 `--quick` 生效——全量模式两份审计脚本压根不打带版本号的汇总行，体检单只好退回去取 `[ OK ] skill audit passed`。现在全量模式也打一行 `[OK] vX.Y.Z | N chars | 全量审计通过`，两种模式备注口径一致。
+- **踩坑 + 补门禁**：给 `.sh` 加那行汇总时，替换锚点是文件末尾的 `PYEOF` + `exit $fail`，新 shell 块被拼在 `PYEOF` **之前**，直接写进了 `python3 - <<'PYEOF'` 块里。Windows 没有 bash，本机审计 / 守护 / 13 条自检全绿，推上 GitHub 到云主机才 `SyntaxError: invalid syntax`。
+  - `gate-coverage.mjs` 加静态巡检：`.sh` 的 heredoc 块内出现 `if [ / fi / done / esac / printf "… / VAR=$( / ; then / 反引号` 一律 FAIL，heredoc 未闭合也 FAIL（负例实测能拦住）。
+  - 经验库第 34 条：改 `.sh` 收尾先 `grep -n PYEOF` 确认结束符行，新 shell 块插在它之后；改完必须去云主机跑一次 `bash -n` 或全量审计。hub 索引与分片表同步。
 ## 1.31.1 — 2026-12-31
 
 - 修体检单备注取错行：Windows 的 ps1 收尾打印 `[ OK ] skill audit passed`，Linux 的 sh 收尾打印 `[OK] 章程落点全部有效`，原来只取「最后一条判定行」，于是在云主机上 Audit 那格显示的是章程结论而不是版本行。现在优先取带版本号那行（`[OK] v1.31.1 | ...`），两侧显示一致。

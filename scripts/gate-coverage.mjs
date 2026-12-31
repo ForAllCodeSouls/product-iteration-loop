@@ -90,6 +90,36 @@ walk('scripts');
 if (crFiles.length) problems.push(`.sh 行尾混入 CR（bash 会直接 syntax error）：${crFiles.join(', ')}`);
 else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
 
+// 继承块串味巡检：.sh 里用 `python3 - <<'PYEOF'` 嵌 Python，Windows 上跑不了 bash，
+// 把 shell 语句插到 PYEOF 之前（写进 Python 里）本机完全看不出来，要到云主机才 syntax error。
+// 本轮真踩到：收尾的 printf 汇总被插进 Python 块，云主机 `SyntaxError: invalid syntax`。
+// 判定：heredoc 内部出现以 shell 关键字开头的行 → FAIL。
+{
+  const sh = read('scripts/audit-skill.sh').split('\n');
+  let inBlock = null;
+  const bleed = [];
+  sh.forEach((line, i) => {
+    const open = line.match(/<<'([A-Z_]+)'/);
+    if (open && !inBlock) {
+      inBlock = open[1];
+      return;
+    }
+    if (inBlock) {
+      if (line.trim() === inBlock) {
+        inBlock = null;
+        return;
+      }
+      // 只认 Python 里绝不可能出现的 shell 形态，避免把 Python 自己的 if/for 当误报
+      if (/^\s*(if\s+\[|fi\s*$|done\s*$|esac\s*$|printf\s+['"]|[A-Za-z_]\w*=\$\()|;\s*then\s*$|^\s*`/.test(line)) {
+        bleed.push(`${i + 1}: ${line.trim().slice(0, 40)}`);
+      }
+    }
+  });
+  if (inBlock) problems.push(`.sh 的 heredoc <<'${inBlock}' 没有闭合`);
+  else if (bleed.length) problems.push(`shell 语句被插进了 .sh 的 heredoc（云主机 bash 会 syntax error）：${bleed.join(' | ')}`);
+  else console.log('[OK] .sh 的 heredoc 块内没有混进 shell 语句');
+}
+
 
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
