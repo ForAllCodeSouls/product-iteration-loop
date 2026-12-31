@@ -60,6 +60,13 @@ function runCoverage() {
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 }
 
+function runHealthcheck() {
+  // --no-selftest：体检单里自带一次门禁自检，这里再跑就递归了
+  const r = spawnSync(process.execPath, [path.join(tmp, 'scripts', 'healthcheck.mjs'), '--quick', '--no-selftest'], { cwd: tmp, encoding: 'utf8' });
+  if (r.error) return { code: 2, out: String(r.error.message) };
+  return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
+}
+
 const cases = [];
 function addCase(name, mutate, expectFail, target) {
   cases.push({ name, mutate, expectFail, target: target || 'audit' });
@@ -102,6 +109,16 @@ addCase('两份脚本都删一条校验，登记表没改', () => {
 addCase('SKILL.md 涨过字符预算', () => {
   fs.appendFileSync(path.join(tmp, 'SKILL.md'), '\n' + '超预算'.repeat(2000) + '\n');
 }, true);
+// —— 体检单自己的用例：以前体检单即使把失败的审计当通过汇总，也没人发现
+addCase('体检单遇审计失败须报失败', () => {
+  fs.writeFileSync(path.join(tmp, 'versions.json'), '{"local":"9.9.9","vm":"9.9.9","updated":"2000-01-01"}\n');
+}, true, 'healthcheck');
+addCase('体检单遇守护失败须报失败', () => {
+  const sh = path.join(tmp, 'scripts', 'audit-skill.sh');
+  fs.writeFileSync(sh, fs.readFileSync(sh, 'utf8').replace(' stray-root', ''));
+}, true, 'healthcheck');
+
+const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;
 for (const c of cases) {
@@ -112,7 +129,7 @@ for (const c of cases) {
   } catch (e) {
     mutateError = String(e && e.message);
   }
-  const res = c.target === 'coverage' ? runCoverage() : runAudit();
+  const res = c.target === 'coverage' ? runCoverage() : c.target === 'healthcheck' ? runHealthcheck() : runAudit();
   // 只有真的缺依赖才算跳过：审计脚本语法被改坏、直接崩掉这类硬故障必须算失败，
   // 否则写坏的脚本会被当成「环境缺依赖」悄悄放行（本轮真踩到：sh 里混进 CR 导致语法错，9 条用例全绿）。
   if (res.code === 2 && /command not found|No such file or directory|not recognized as an internal or external command|Permission denied/i.test(res.out)) {
@@ -123,7 +140,7 @@ for (const c of cases) {
   const ok = mutateError ? false : caught === c.expectFail;
   if (!ok) bad++;
   const verdict = c.expectFail ? (caught ? '拦住' : '漏判') : (caught ? '误报' : '通过');
-  console.log(`[${ok ? 'OK' : 'FAIL'}] ${c.name} → ${verdict}（${c.target === 'coverage' ? '守护' : '审计'}退出码 ${res.code}）`);
+  console.log(`[${ok ? 'OK' : 'FAIL'}] ${c.name} → ${verdict}（${LABEL[c.target] || '审计'}退出码 ${res.code}）`);
   if (!ok || (c.expectFail && !caught)) console.log(res.out.trim().split('\n').slice(0, 6).map((l) => '       ' + l).join('\n'));
 }
 

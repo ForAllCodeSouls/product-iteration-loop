@@ -16,6 +16,8 @@ const isWin = process.platform === 'win32';
 const argv = process.argv.slice(2);
 const quick = argv.includes('--quick');
 const online = argv.includes('--online');
+// 嵌套防护：gate-selftest 会调用本脚本验证它，若这里再跑 gate-selftest 就成了无限递归
+const inSelftest = process.env.PIL_IN_SELFTEST === '1' || argv.includes('--no-selftest');
 
 const run = (cmd, args) => {
   const t0 = Date.now();
@@ -45,7 +47,9 @@ const steps = [];
 }
 
 // 3) 门禁自检：造错验证审计与守护真拦得住
-{
+if (inSelftest) {
+  steps.push({ name: '门禁自检', code: 0, note: '跳过（正被 gate-selftest 调用，避免递归）', ms: 0, hard: false, skip: true });
+} else {
   const r = run(process.execPath, [path.join(root, 'scripts', 'gate-selftest.mjs')]);
   const line = r.out.split('\n').filter((l) => l.includes('门禁自检通过') || l.includes('没拦住')).pop() || '';
   steps.push({ name: '门禁自检', code: r.code, note: (line || '').trim(), ms: r.ms, hard: true });

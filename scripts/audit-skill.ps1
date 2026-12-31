@@ -223,5 +223,7 @@ if ($mF) {
   ([ordered]@{ version = $mF.Matches[0].Groups[1].Value; chars = $n; checked_at = (Get-Date).ToString('s') } | ConvertTo-Json) |
     Set-Content -LiteralPath (Join-Path $sdF 'last-call.json') -Encoding UTF8
 }
+$verF = if ($mF) { $mF.Matches[0].Groups[1].Value } else { '?' }
+Write-Output "[OK] v$verF | $n chars | 全量审计通过"
 Write-Output '[ OK ] skill audit passed'
 exit 0

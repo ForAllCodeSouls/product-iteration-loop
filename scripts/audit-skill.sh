@@ -238,5 +238,9 @@ try:
          'checked_at': datetime.datetime.now().isoformat(timespec='seconds')}, ensure_ascii=False))
 except Exception:
     pass
+if [ "$fail" -eq 0 ]; then
+  _v=$(grep -m1 -oE '当前版本：[0-9]+\.[0-9]+\.[0-9]+' SKILL.md | sed 's/.*：//')
+  printf '[OK] v%s | %s chars | 全量审计通过\n' "$_v" "$(wc -m < SKILL.md | tr -d ' ')"
+fi
 PYEOF
 exit $fail
