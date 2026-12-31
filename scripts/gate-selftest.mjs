@@ -21,15 +21,28 @@ if (path.basename(tmp) !== TMP_NAME || !path.resolve(tmp).startsWith(path.resolv
   process.exit(2);
 }
 
+function dropTmp() {
+  // Windows 上杀毒/索引器偶尔占用刚写完的文件，unlink 会 EBUSY/EPIPE，带重试再删
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+}
+
 function copyTree() {
-  fs.rmSync(tmp, { recursive: true, force: true });
-  fs.cpSync(root, tmp, {
+  const opts = {
     recursive: true,
     filter: (src) => {
       const rel = path.relative(root, src).split(path.sep)[0];
       return rel !== '.git' && rel !== '_state' && rel !== 'node_modules';
     },
-  });
+  };
+  for (let i = 0; i < 3; i++) {
+    try {
+      dropTmp();
+      fs.cpSync(root, tmp, opts);
+      return;
+    } catch (e) {
+      if (i === 2 || !['EBUSY', 'EPIPE', 'EPERM', 'ENOTEMPTY'].includes(e.code)) throw e;
+    }
+  }
 }
 
 function runAudit() {
@@ -91,7 +104,7 @@ for (const c of cases) {
   if (!ok || (c.expectFail && !caught)) console.log(res.out.trim().split('\n').slice(0, 6).map((l) => '       ' + l).join('\n'));
 }
 
-fs.rmSync(tmp, { recursive: true, force: true });
+dropTmp();
 if (bad) {
   console.log(`\n[FAIL] ${bad} 条门禁用例没拦住：审计脚本被改坏了，先修审计再继续其它改动。`);
   process.exit(1);
