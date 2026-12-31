@@ -3,7 +3,7 @@
 #   -Quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
 param([switch]$Quick, [switch]$ListChecks)
 # 校验清单（唯一真相：新增/删除校验必须同时改这里与 .sh，否则 gate-coverage 会拦）
-$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'stray-root', 'charter-landing')
+$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
@@ -75,6 +75,23 @@ if ($Quick) {
       if ($hvQ -and $hvQ -ne $ver) { Write-Output "[FAIL] 体检记录停在 v$hvQ，当前正文 v$ver —— 改完版本还没重跑 healthcheck"; $verBadQ = $true }
     } catch { }
   }
+  # doc-flags：正文里写的命令行参数必须真的存在于对应脚本里（文档写 --quick、脚本是 -Quick 这种最坑，
+  # 照抄命令直接失败，而结构校验一条都不会报）。只认脚本名之后、行内 # 注释之前的参数 token。
+  $flagBadQ = @()
+  foreach ($dm in [regex]::Matches($text, '(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([^\n]*)')) {
+    $dn = $dm.Groups[1].Value -replace '^.*[\\/]', ''
+    $dp = Join-Path (Join-Path $root 'scripts') $dn
+    if (-not (Test-Path -LiteralPath $dp)) { continue }
+    $drest = ($dm.Groups[2].Value -split '#', 2)[0]
+    $dsrc = [System.IO.File]::ReadAllText($dp, [System.Text.Encoding]::UTF8)
+    foreach ($fm in [regex]::Matches($drest, '(?<![\w-])(--[a-z][a-z0-9-]+|-[A-Z][A-Za-z]+)')) {
+      $fl = $fm.Groups[1].Value
+      if ($dsrc.Contains($fl) -or $dsrc.Contains($fl.TrimStart('-'))) { continue }
+      $flagBadQ += "$dn 没有参数 $fl"
+    }
+  }
+  $flagBadQ = @($flagBadQ | Select-Object -Unique)
+  if ($flagBadQ.Count -gt 0) { Write-Output ('[FAIL] 正文写的参数脚本里没有：' + ($flagBadQ -join '；')); $verBadQ = $true }
   $allowRootQ = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
   $strayQ = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRootQ -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
   $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ -or ($strayQ.Count -gt 0)
@@ -229,6 +246,22 @@ if ((Test-Path -LiteralPath $hjP) -and $verX) {
   try { $hvP = [string](Get-Content -LiteralPath $hjP -Raw -Encoding UTF8 | ConvertFrom-Json).version } catch { $hvP = '' }
   if ($hvP -and $hvP -ne $verX) { [void]$fails.Add("体检记录停在 v$hvP，当前正文 v$verX —— 改完版本没重跑 healthcheck") }
 }
+# 9d) 正文里写的命令行参数必须在对应脚本里真实存在
+$flagBadP = @()
+foreach ($dm in [regex]::Matches($text, '(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([^\n]*)')) {
+  $dn = $dm.Groups[1].Value -replace '^.*[\\/]', ''
+  $dp = Join-Path (Join-Path $root 'scripts') $dn
+  if (-not (Test-Path -LiteralPath $dp)) { continue }
+  $drest = ($dm.Groups[2].Value -split '#', 2)[0]
+  $dsrc = [System.IO.File]::ReadAllText($dp, [System.Text.Encoding]::UTF8)
+  foreach ($fm in [regex]::Matches($drest, '(?<![\w-])(--[a-z][a-z0-9-]+|-[A-Z][A-Za-z]+)')) {
+    $fl = $fm.Groups[1].Value
+    if ($dsrc.Contains($fl) -or $dsrc.Contains($fl.TrimStart('-'))) { continue }
+    $flagBadP += "$dn 没有参数 $fl"
+  }
+}
+$flagBadP = @($flagBadP | Select-Object -Unique)
+if ($flagBadP.Count -gt 0) { [void]$fails.Add('正文写的参数脚本里没有：' + ($flagBadP -join '；')) }
 $allowRoot = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 $stray = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRoot -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
 if ($stray.Count) { [void]$fails.Add('根目录有未登记的文件：' + ($stray -join ', ')) }

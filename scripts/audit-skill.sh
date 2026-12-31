@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.." || exit 1
 ARG1=${1:-}
 QUIET=""
 QUICK=""
-CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
+CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record doc-flags stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in
   --quick) QUICK=1; export PIL_QUICK=1 ;;
   --quiet) QUIET="--quiet" ;;
@@ -22,6 +22,7 @@ ok()  { say "[ OK ] $*"; }
 
 python3 - <<'PY'
 import io, os, re, sys, glob
+_re_doc = re
 import json, datetime
 
 root = os.getcwd()
@@ -92,6 +93,23 @@ if os.environ.get('PIL_QUICK'):
                 print(f'[FAIL] 体检记录停在 v{hvq}，当前正文 v{ver} —— 改完版本还没重跑 healthcheck'); ver_bad = True
         except Exception:
             pass
+    # doc-flags：正文里写的命令行参数必须真的存在于对应脚本里
+    flag_bad = []
+    for dm in _re_doc.finditer(r'(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([^\n]*)', text):
+        dn = _re_doc.split(r'[\\/]', dm.group(1))[-1]
+        dp = os.path.join(os.path.join(root, 'scripts'), dn)
+        if not os.path.exists(dp):
+            continue
+        drest = dm.group(2).split('#', 1)[0]
+        dsrc = io.open(dp, encoding='utf-8', errors='ignore').read()
+        for fm in _re_doc.finditer(r'(?<![\w-])(--[a-z][a-z0-9-]+|-[A-Z][A-Za-z]+)', drest):
+            fl = fm.group(1)
+            if fl in dsrc or fl.lstrip('-') in dsrc:
+                continue
+            flag_bad.append(f'{dn} 没有参数 {fl}')
+    flag_bad = sorted(set(flag_bad))
+    if flag_bad:
+        print('[FAIL] 正文写的参数脚本里没有：' + '；'.join(flag_bad)); ver_bad = True
     allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
     stray = sorted(f for f in os.listdir(root)
                    if os.path.isfile(os.path.join(root, f)) and f not in allow_root_q
@@ -252,6 +270,22 @@ if os.path.exists(hjp) and verX:
         hvp = ''
     if hvp and hvp != verX:
         fails.append(f'体检记录停在 v{hvp}，当前正文 v{verX} —— 改完版本没重跑 healthcheck')
+flag_bad2 = []
+for dm in _re_doc.finditer(r'(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([^\n]*)', text):
+    dn = _re_doc.split(r'[\\/]', dm.group(1))[-1]
+    dp = os.path.join(os.path.join(root, 'scripts'), dn)
+    if not os.path.exists(dp):
+        continue
+    drest = dm.group(2).split('#', 1)[0]
+    dsrc = io.open(dp, encoding='utf-8', errors='ignore').read()
+    for fm in _re_doc.finditer(r'(?<![\w-])(--[a-z][a-z0-9-]+|-[A-Z][A-Za-z]+)', drest):
+        fl = fm.group(1)
+        if fl in dsrc or fl.lstrip('-') in dsrc:
+            continue
+        flag_bad2.append(f'{dn} 没有参数 {fl}')
+flag_bad2 = sorted(set(flag_bad2))
+if flag_bad2:
+    fails.append('正文写的参数脚本里没有：' + '；'.join(flag_bad2))
 allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 stray = sorted(f for f in os.listdir(root)
                if os.path.isfile(os.path.join(root, f)) and f not in allow_root
@@ -274,6 +308,7 @@ fi
 # 全量审计也刷新基线，避免下次 --quick 误报 [NEW]（与 --quick 分支一致）
 python3 - <<'PYEOF'
 import json, os, re, io, datetime
+_re_doc = re
 try:
     root = os.getcwd()
     t = io.open(os.path.join(root, 'SKILL.md'), encoding='utf-8').read()

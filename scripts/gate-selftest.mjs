@@ -108,6 +108,11 @@ addCase('体检记录停在旧版本', () => {
   fs.mkdirSync(path.join(tmp, '_state'), { recursive: true });
   fs.writeFileSync(path.join(tmp, '_state', 'health.json'), '{"version":"0.0.1","passed":true}\n');
 }, true);
+// doc-flags：正文写了个脚本里根本没有的参数。照抄命令直接失败，而结构类校验一条都不会报。
+addCase('正文里写了脚本没有的命令行参数', () => {
+  const p = path.join(tmp, 'SKILL.md');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/node scripts\/check-drift\.mjs(\s|$)/m, 'node scripts/check-drift.mjs --fake-flag '));
+}, true);
 addCase('hub 里直接写经验条目', () => {
   fs.appendFileSync(path.join(tmp, 'references', 'lessons-learned.md'), '\n## 99. 造错用的条目\n');
 }, true);
