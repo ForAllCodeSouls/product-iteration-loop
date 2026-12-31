@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.." || exit 1
 ARG1=${1:-}
 QUIET=""
 QUICK=""
-CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
+CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in
   --quick) QUICK=1; export PIL_QUICK=1 ;;
   --quiet) QUIET="--quiet" ;;
@@ -83,6 +83,15 @@ if os.environ.get('PIL_QUICK'):
                 print(f'[FAIL] versions.json updated {du} 与 CHANGELOG 顶段日期 {mdu.group(1)} 不一致'); ver_bad = True
         except Exception:
             print('[FAIL] versions-date 检查时 versions.json 解析失败'); ver_bad = True
+    # health-record：这台机器上次跑体检单是不是当前这一版（改完版本忘了重跑，以前只能靠记性）
+    hjq = os.path.join(os.path.join(root, '_state'), 'health.json')
+    if os.path.exists(hjq) and ver:
+        try:
+            hvq = str((json.load(io.open(hjq, encoding='utf-8')) or {}).get('version') or '')
+            if hvq and hvq != ver:
+                print(f'[FAIL] 体检记录停在 v{hvq}，当前正文 v{ver} —— 改完版本还没重跑 healthcheck'); ver_bad = True
+        except Exception:
+            pass
     allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
     stray = sorted(f for f in os.listdir(root)
                    if os.path.isfile(os.path.join(root, f)) and f not in allow_root_q
@@ -232,6 +241,17 @@ if os.path.exists(vj) and os.path.exists(clp):
         fails.append('CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）')
     elif du != mdu.group(1):
         fails.append(f'versions.json updated {du} 与 CHANGELOG 顶段日期 {mdu.group(1)} 不一致')
+
+# 9c) 体检记录必须是当前这一版
+hjp = os.path.join(os.path.join(root, '_state'), 'health.json')
+if os.path.exists(hjp) and verX:
+    hvp = ''
+    try:
+        hvp = str((json.load(io.open(hjp, encoding='utf-8')) or {}).get('version') or '')
+    except Exception:
+        hvp = ''
+    if hvp and hvp != verX:
+        fails.append(f'体检记录停在 v{hvp}，当前正文 v{verX} —— 改完版本没重跑 healthcheck')
 allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 stray = sorted(f for f in os.listdir(root)
                if os.path.isfile(os.path.join(root, f)) and f not in allow_root

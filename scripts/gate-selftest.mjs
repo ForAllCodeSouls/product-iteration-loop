@@ -102,6 +102,12 @@ addCase('versions.json 的 updated 日期与 CHANGELOG 顶段不一致', () => {
   const p = path.join(tmp, 'versions.json');
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/("updated"\s*:\s*)"[^"]*"/, '$1"2020-01-01"'));
 }, true);
+// health-record：体检记录停在旧版本。这一条背后是真事——改完版本号忘了重跑体检单，
+// 以前只能靠记性；现在审计会直接点名「体检记录停在 vX」。
+addCase('体检记录停在旧版本', () => {
+  fs.mkdirSync(path.join(tmp, '_state'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, '_state', 'health.json'), '{"version":"0.0.1","passed":true}\n');
+}, true);
 addCase('hub 里直接写经验条目', () => {
   fs.appendFileSync(path.join(tmp, 'references', 'lessons-learned.md'), '\n## 99. 造错用的条目\n');
 }, true);

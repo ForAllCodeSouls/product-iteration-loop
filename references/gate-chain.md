@@ -7,7 +7,7 @@
 `healthcheck` 是一条链，每道门都**造过错**证明自己真的会拦：
 
 ```
-审计 audit-skill        → 结构/体积/版本一致/悬空引用/未登记文件
+审计 audit-skill        → 结构/体积/版本一致/日期一致/悬空引用/未登记文件/体检记录是否当前版
 门禁基线守护 gate-coverage → 校验清单被删减、两份脚本不一致、.sh 混 CR、heredoc 串味
 门禁自检 gate-selftest   → 拿临时副本造 15 种错，断言上面两道门真拦住
 版本核对 check-update    → 本地 vs 远端版本号

@@ -3,7 +3,7 @@
 #   -Quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
 param([switch]$Quick, [switch]$ListChecks)
 # 校验清单（唯一真相：新增/删除校验必须同时改这里与 .sh，否则 gate-coverage 会拦）
-$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'stray-root', 'charter-landing')
+$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'stray-root', 'charter-landing')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
@@ -67,7 +67,15 @@ if ($Quick) {
       elseif (-not $mdQ.Success) { Write-Output '[FAIL] CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）'; $verBadQ = $true }
       elseif ($dQ -ne $mdQ.Groups[1].Value) { Write-Output "[FAIL] versions.json updated $dQ 与 CHANGELOG 顶段日期 $($mdQ.Groups[1].Value) 不一致"; $verBadQ = $true }
     } catch { Write-Output '[FAIL] versions-date 检查时 versions.json 解析失败'; $verBadQ = $true }
-  }  $allowRootQ = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+  }  # health-record：这台机器上次跑体检单是不是当前这一版（改完版本忘了重跑，以前只能靠记性）
+  $hjQ = Join-Path (Join-Path $root '_state') 'health.json'
+  if ((Test-Path -LiteralPath $hjQ) -and $ver) {
+    try {
+      $hvQ = [string](Get-Content -LiteralPath $hjQ -Raw -Encoding UTF8 | ConvertFrom-Json).version
+      if ($hvQ -and $hvQ -ne $ver) { Write-Output "[FAIL] 体检记录停在 v$hvQ，当前正文 v$ver —— 改完版本还没重跑 healthcheck"; $verBadQ = $true }
+    } catch { }
+  }
+  $allowRootQ = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
   $strayQ = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRootQ -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
   $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ -or ($strayQ.Count -gt 0)
   $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
@@ -213,6 +221,13 @@ if ((Test-Path -LiteralPath $vjP) -and (Test-Path -LiteralPath $clP2)) {
   if (-not $ddP) { [void]$fails.Add('versions.json 缺 updated 日期（格式 YYYY-MM-DD）') }
   elseif (-not $mddP.Success) { [void]$fails.Add('CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）') }
   elseif ($ddP -ne $mddP.Groups[1].Value) { [void]$fails.Add("versions.json updated $ddP 与 CHANGELOG 顶段日期 $($mddP.Groups[1].Value) 不一致") }
+}
+# 9c) 体检记录必须是当前这一版：改完版本没重跑体检单，以前只能靠记性，现在点名
+$hjP = Join-Path (Join-Path $root '_state') 'health.json'
+if ((Test-Path -LiteralPath $hjP) -and $verX) {
+  $hvP = ''
+  try { $hvP = [string](Get-Content -LiteralPath $hjP -Raw -Encoding UTF8 | ConvertFrom-Json).version } catch { $hvP = '' }
+  if ($hvP -and $hvP -ne $verX) { [void]$fails.Add("体检记录停在 v$hvP，当前正文 v$verX —— 改完版本没重跑 healthcheck") }
 }
 $allowRoot = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 $stray = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRoot -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })

@@ -8,6 +8,7 @@
 //   node scripts/healthcheck.mjs --online   # 追加 check-update 联网核对版本（参考项，不影响退出码）
 // 退出码：0 全部通过；1 有硬门禁不过。
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -88,7 +89,25 @@ for (const s of steps) {
   console.log(s.name.padEnd(width + 2) + '| ' + mark(s).padEnd(4) + ' | ' + dur.padEnd(6) + ' | ' + s.note.slice(0, 80));
 }
 
+// 落一份机器可读的体检记录：_state/health.json。审计会读它——
+// 「改完版本忘了重跑体检单」以前只能靠我记着，现在会被审计直接点名。
+// _state 是各机器本地产物，check-drift 已跳过，不会污染远端比对。
 const failed = steps.filter((s) => s.hard && s.code !== 0);
+try {
+  const ver = (fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8').match(/当前版本：([\d.]+)/) || [])[1] || '';
+  const rec = {
+    version: ver,
+    at: new Date().toISOString(),
+    platform: process.platform,
+    passed: failed.length === 0,
+    steps: steps.map((s) => ({ name: s.name, result: s.skip ? 'skip' : s.code === 0 ? 'ok' : 'fail', ms: s.ms, note: s.note.slice(0, 120) })),
+  };
+  fs.mkdirSync(path.join(root, '_state'), { recursive: true });
+  fs.writeFileSync(path.join(root, '_state', 'health.json'), JSON.stringify(rec, null, 2) + '\n');
+} catch (e) {
+  console.log('[WARN] 体检记录没写成功：' + (e && e.message));
+}
+
 if (failed.length) {
   console.log('');
   console.log('[FAIL] ' + failed.map((s) => s.name).join('、') + ' 没过，先修再发布。');

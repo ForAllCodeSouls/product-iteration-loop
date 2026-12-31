@@ -141,6 +141,8 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
         return;
       }
       if (/(?:True|False|\)|\])\s{3,}[a-z_]\w*\s*=\s*/.test(line)) glued.push(`${i + 1}: ${line.trim().slice(0, 40)}`);
+      // 同类第二种形态：`)` 后紧跟小写标识符，中间连空格都没有（`...health.json')if os.path.exists(hjp)`）
+      else if (/\)[a-z_]\w*\s*(?:=|\()/.test(line)) glued.push(`${i + 1}: ${line.trim().slice(0, 40)}`);
     }
   });
   if (glued.length) problems.push(`.sh 的 heredoc 里有粘连行（拼接片段漏了尾换行，云主机会 SyntaxError）：${glued.join(' | ')}`);
