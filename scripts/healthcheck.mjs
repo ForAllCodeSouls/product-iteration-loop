@@ -31,7 +31,9 @@ const steps = [];
   const r = isWin
     ? run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts', 'audit-skill.ps1')].concat(quick ? ['-Quick'] : []))
     : run('bash', [path.join(root, 'scripts', 'audit-skill.sh')].concat(quick ? ['--quick'] : []));
-  const line = r.out.split('\n').filter((l) => /^\[(OK|FAIL| OK )\]/.test(l.trim())).pop() || r.out.split('\n').pop();
+  const lines = r.out.split('\n').map((l) => l.trim()).filter(Boolean);
+  // 优先取带版本号那行（[OK] v1.31.1 | ...）：两侧脚本收尾行不一样，只取最后一条会取到章程结论
+  const line = lines.filter((l) => /^\[OK\] v\d/.test(l)).pop() || lines.filter((l) => /^\[(OK|FAIL| OK )\]/.test(l)).pop() || lines.pop();
   steps.push({ name: quick ? '审计（快速）' : '审计（全量）', code: r.code, note: (line || '').trim(), ms: r.ms, hard: true });
 }
 
