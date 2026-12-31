@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.." || exit 1
 ARG1=${1:-}
 QUIET=""
 QUICK=""
-CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
+CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in
   --quick) QUICK=1; export PIL_QUICK=1 ;;
   --quiet) QUIET="--quiet" ;;
@@ -70,7 +70,19 @@ if os.environ.get('PIL_QUICK'):
         mtq = re.search(r'^##\s*([\d.]+)\s*[—–-]', io.open(clq, encoding='utf-8').read(), re.M)
         if mtq and mtq.group(1) != ver:
             print(f'[FAIL] CHANGELOG 顶段版本 {mtq.group(1)} 与正文版本 {ver} 不一致'); ver_bad = True
-    allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+    # versions-date：versions.json 的 updated 必须等于 CHANGELOG 顶段那一版的日期
+    if os.path.exists(vjq) and os.path.exists(clq):
+        try:
+            du = (json.load(io.open(vjq, encoding='utf-8')) or {}).get('updated') or ''
+            mdu = re.search(r'^##\s*[\d.]+\s*[—–-]\s*(\d{4}-\d{2}-\d{2})', io.open(clq, encoding='utf-8').read(), re.M)
+            if not du:
+                print('[FAIL] versions.json 缺 updated 日期（格式 YYYY-MM-DD）'); ver_bad = True
+            elif not mdu:
+                print('[FAIL] CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）'); ver_bad = True
+            elif du != mdu.group(1):
+                print(f'[FAIL] versions.json updated {du} 与 CHANGELOG 顶段日期 {mdu.group(1)} 不一致'); ver_bad = True
+        except Exception:
+            print('[FAIL] versions-date 检查时 versions.json 解析失败'); ver_bad = True    allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
     stray = sorted(f for f in os.listdir(root)
                    if os.path.isfile(os.path.join(root, f)) and f not in allow_root_q
                    and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))
@@ -205,7 +217,20 @@ if os.path.exists(clp) and verX:
     if mm2 and mm2.group(1) != verX:
         fails.append(f'CHANGELOG 顶段版本 {mm2.group(1)} 与正文版本 {verX} 不一致')
 
-allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+
+if os.path.exists(vj) and os.path.exists(clp):
+    du = ''
+    try:
+        du = (json.load(io.open(vj, encoding='utf-8')) or {}).get('updated') or ''
+    except Exception:
+        du = ''
+    mdu = re.search(r'^##\s*[\d.]+\s*[—–-]\s*(\d{4}-\d{2}-\d{2})', io.open(clp, encoding='utf-8').read(), re.M)
+    if not du:
+        fails.append('versions.json 缺 updated 日期（格式 YYYY-MM-DD）')
+    elif not mdu:
+        fails.append('CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）')
+    elif du != mdu.group(1):
+        fails.append(f'versions.json updated {du} 与 CHANGELOG 顶段日期 {mdu.group(1)} 不一致')allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 stray = sorted(f for f in os.listdir(root)
                if os.path.isfile(os.path.join(root, f)) and f not in allow_root
                and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))

@@ -96,6 +96,12 @@ addCase('CHANGELOG 顶段版本不对', () => {
   const p = path.join(tmp, 'CHANGELOG.md');
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/(^##\s*)([\d.]+)(\s*[—–-])/m, '$19.9.9$3'));
 }, true);
+// versions-date：updated 与 CHANGELOG 顶段那一天必须一致。改了版本忘了改日期时，两侧时间轴就错位，
+// 而版本号三条校验全都还是绿的——这类「日期悄悄过期」只有单独一条校验拦得住。
+addCase('versions.json 的 updated 日期与 CHANGELOG 顶段不一致', () => {
+  const p = path.join(tmp, 'versions.json');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/("updated"\s*:\s*)"[^"]*"/, '$1"2020-01-01"'));
+}, true);
 addCase('hub 里直接写经验条目', () => {
   fs.appendFileSync(path.join(tmp, 'references', 'lessons-learned.md'), '\n## 99. 造错用的条目\n');
 }, true);

@@ -3,7 +3,7 @@
 #   -Quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
 param([switch]$Quick, [switch]$ListChecks)
 # 校验清单（唯一真相：新增/删除校验必须同时改这里与 .sh，否则 gate-coverage 会拦）
-$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'stray-root', 'charter-landing')
+$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'stray-root', 'charter-landing')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
@@ -57,7 +57,17 @@ if ($Quick) {
     $mtQ = [regex]::Match([System.IO.File]::ReadAllText($clQ, [System.Text.Encoding]::UTF8), '(?m)^##\s*([\d.]+)\s*[—–-]')
     if ($mtQ.Success -and $mtQ.Groups[1].Value -ne $ver) { Write-Output "[FAIL] CHANGELOG 顶段版本 $($mtQ.Groups[1].Value) 与正文版本 $ver 不一致"; $verBadQ = $true }
   }
-  $allowRootQ = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+  # versions-date：versions.json 的 updated 必须等于 CHANGELOG 顶段那一版的日期（改了版本日期没跟，两侧时间轴就对不上）
+  if ((Test-Path -LiteralPath $vjQ) -and (Test-Path -LiteralPath $clQ)) {
+    try {
+      $dQ = ''
+      $dQ = [string](Get-Content -LiteralPath $vjQ -Raw -Encoding UTF8 | ConvertFrom-Json).updated
+      $mdQ = [regex]::Match([System.IO.File]::ReadAllText($clQ, [System.Text.Encoding]::UTF8), '(?m)^##\s*[\d.]+\s*[—–-]\s*(\d{4}-\d{2}-\d{2})')
+      if (-not $dQ) { Write-Output '[FAIL] versions.json 缺 updated 日期（格式 YYYY-MM-DD）'; $verBadQ = $true }
+      elseif (-not $mdQ.Success) { Write-Output '[FAIL] CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）'; $verBadQ = $true }
+      elseif ($dQ -ne $mdQ.Groups[1].Value) { Write-Output "[FAIL] versions.json updated $dQ 与 CHANGELOG 顶段日期 $($mdQ.Groups[1].Value) 不一致"; $verBadQ = $true }
+    } catch { Write-Output '[FAIL] versions-date 检查时 versions.json 解析失败'; $verBadQ = $true }
+  }  $allowRootQ = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
   $strayQ = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRootQ -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
   $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ -or ($strayQ.Count -gt 0)
   $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
@@ -195,6 +205,15 @@ if ((Test-Path -LiteralPath $clP2) -and $verX) {
   if ($mmC.Success -and $mmC.Groups[1].Value -ne $verX) { [void]$fails.Add("CHANGELOG top $($mmC.Groups[1].Value) vs body $verX") }
 }
 
+# 9b) versions.json updated 日期必须与 CHANGELOG 顶段那一版的日期一致
+if ((Test-Path -LiteralPath $vjP) -and (Test-Path -LiteralPath $clP2)) {
+  $ddP = ''
+  try { $ddP = [string](Get-Content -LiteralPath $vjP -Raw -Encoding UTF8 | ConvertFrom-Json).updated } catch { $ddP = '' }
+  $mddP = [regex]::Match([System.IO.File]::ReadAllText($clP2, [System.Text.Encoding]::UTF8), '(?m)^##\s*[\d.]+\s*[—–-]\s*(\d{4}-\d{2}-\d{2})')
+  if (-not $ddP) { [void]$fails.Add('versions.json 缺 updated 日期（格式 YYYY-MM-DD）') }
+  elseif (-not $mddP.Success) { [void]$fails.Add('CHANGELOG 顶段没写日期（格式 ## x.y.z — YYYY-MM-DD）') }
+  elseif ($ddP -ne $mddP.Groups[1].Value) { [void]$fails.Add("versions.json updated $ddP 与 CHANGELOG 顶段日期 $($mddP.Groups[1].Value) 不一致") }
+}
 $allowRoot = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
 $stray = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRoot -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
 if ($stray.Count) { [void]$fails.Add('根目录有未登记的文件：' + ($stray -join ', ')) }
