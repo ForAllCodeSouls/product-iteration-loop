@@ -1,3 +1,13 @@
+## 1.30.7 — 2026-12-31
+
+- 门禁守护从「数总数」升级成「比对是哪几条」：两份审计脚本各声明一份校验清单（`audit-skill.ps1` 的 `$checkIds` / `audit-skill.sh` 的 `CHECK_IDS`，15 条），`gate-coverage.mjs` 改为按清单比集合。
+  - 两份脚本清单不一致 → FAIL（以前只改一边没人管，跨平台同一套判定会悄悄变成两套）；
+  - 登记在案但脚本里没有了 → FAIL，并指名是哪条被删（以前只知道总数变少，不知道少了哪个）；
+  - 新增了但没登记 → WARN 提醒补 `gate-registry.md`。
+- 两份脚本加 `--list-checks` / `-ListChecks`，随时能打出当前校验清单，方便和登记表对照。
+- 守护脚本改成纯读源码、不启动子进程，所以 Windows 上也能校验 `.sh` 那侧的清单（以前只能在本机信 ps1）。
+- `references/gate-registry.md` 换成清单格式（`- audit-checks: ...` 一行 + `- gate-cases: 9`），并写明「校验 id 按拦什么起名，不按实现方式」。
+- 三条负例实测：只从 .sh 删一条 → `[FAIL] 清单不一致：只在 .ps1（stray-root）`，退出码 1；两份都删但登记没改 → `[FAIL] 门禁被削弱：…stray-root`，退出码 1；两份都加新校验但没登记 → `[WARN] 新增校验未登记：draft-guard`，退出码 0。
 ## 1.30.6 — 2026-12-31
 
 - 新增 `scripts/gate-coverage.mjs`：门禁基线守护。审计脚本和自检用例都是我自己在改，删掉一条校验或一个用例跑起来毫无异常——门禁悄悄变松没人知道。现在把「审计 [FAIL] 校验点 15 条 / 自检用例 9 条」记进 `references/gate-registry.md`，低于基线直接 FAIL，高于基线 WARN 提示同步数字和 CHANGELOG。

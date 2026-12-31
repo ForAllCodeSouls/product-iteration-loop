@@ -1,7 +1,10 @@
 ﻿# 产品迭代闭环技能自检（Windows PowerShell 5.1+）
-# 用法：powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 [-Quick]
+# 用法：powershell -ExecutionPolicy Bypass -File scripts\audit-skill.ps1 [-Quick] [-ListChecks]
 #   -Quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
-param([switch]$Quick)
+param([switch]$Quick, [switch]$ListChecks)
+# 校验清单（唯一真相：新增/删除校验必须同时改这里与 .sh，否则 gate-coverage 会拦）
+$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'stray-root', 'charter-landing')
+if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

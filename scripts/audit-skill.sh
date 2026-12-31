@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 产品迭代闭环技能自检（Linux / macOS / 云主机）
-# 用法：bash scripts/audit-skill.sh [--quick|--quiet]
+# 用法：bash scripts/audit-skill.sh [--quick|--quiet|--list-checks]
 #   --quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
 # 退出码：0 全部通过；1 有不通过项
 set -uo pipefail
@@ -9,9 +9,11 @@ cd "$(dirname "$0")/.." || exit 1
 ARG1=${1:-}
 QUIET=""
 QUICK=""
+CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top stray-root charter-landing"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in
   --quick) QUICK=1; export PIL_QUICK=1 ;;
   --quiet) QUIET="--quiet" ;;
+  --list-checks) for _id in $CHECK_IDS; do printf 'CHECK %s\n' "$_id"; done; exit 0 ;;
 esac
 fail=0
 say() { [ "$QUIET" = "--quiet" ] || printf '%s\n' "$*"; }
