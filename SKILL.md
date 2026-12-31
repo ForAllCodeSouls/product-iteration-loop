@@ -86,7 +86,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - 全部文件（18 个 references + 1 个样式资产、9 个 scripts、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.30.4（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.30.5（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -184,6 +184,10 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 | 只贴一段报错或一张截图，没说要求 | 修 / 做 | 先按内容判形态，缺关键信息才问 |
 | 说「做得更好看/更好用」 | UI 与交互 | `references/ui-checklist.md` + `references/apple-design.md` |
 | 说「上线 / 上线前检查」 | 交付发布 | 交付清单 + 安全体检，两项都过才发 |
+| 别的大模型给了改进建议、要回流或核验 | 迭代自身 | `references/cross-model-feedback.md` 的字段与算法 + `node scripts/suggest-track.mjs --check` |
+| 要下一轮做什么、缺功能点子 | 巡检 | `references/feature-backlog-catalog.md`（含对标取法） |
+| 项目里没有 `AGENTS.md`、要交接给别人 | 摸底 | `references/project-agents-template.md` |
+| 改本技能自身的规则、升版本、要回滚 | 迭代自身 | `references/skill-evolution.md` + 跑完 `scripts/audit-skill.*` 与 `scripts/gate-selftest.mjs` |
 
 **兜底**：表里没有完全对应的行时，取语义最近的一行执行，并只读不写先摸底一轮；不要因为没有现成条目就停下来反问，也不要把「找不到分类」当成可以自由发挥的理由。**一条请求可能同时落在两行**（如「加功能顺便美化」）：先按稳定性高的那行做，另一行排进下一批。
 

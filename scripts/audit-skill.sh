@@ -68,7 +68,11 @@ if os.environ.get('PIL_QUICK'):
         mtq = re.search(r'^##\s*([\d.]+)\s*[—–-]', io.open(clq, encoding='utf-8').read(), re.M)
         if mtq and mtq.group(1) != ver:
             print(f'[FAIL] CHANGELOG 顶段版本 {mtq.group(1)} 与正文版本 {ver} 不一致'); ver_bad = True
-    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted or hub_extra or hub_long or ver_bad)
+    allow_root_q = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+    stray = sorted(f for f in os.listdir(root)
+                   if os.path.isfile(os.path.join(root, f)) and f not in allow_root_q
+                   and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))
+    bad_ = bool(missing or miss or entries != idx or n > 40000 or not ver or unlisted or hub_extra or hub_long or ver_bad or stray)
     print(('[FAIL]' if bad_ else '[OK]') + f' v{ver or "?"} | {n} chars | refs {len(refs)-len(missing)}/{len(refs)} | lessons {entries}/{idx} | scripts {len(need)-len(miss)}/{len(need)}')
     sd = os.path.join(root, '_state'); sf = os.path.join(sd, 'last-call.json')
     prev = None
@@ -86,6 +90,7 @@ if os.environ.get('PIL_QUICK'):
     if hub_long: print('[FAIL] hub 过长（>8000 字符）：索引 hub 不该长过 8k')
     if not ver: print('[FAIL] 正文找不到版本行「当前版本：x.y.z」')
     if unlisted: print('[FAIL] references 未在分工表登记：' + ', '.join(unlisted))
+    if stray: print('[FAIL] 根目录有未登记的文件：' + ', '.join(stray))
     if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
 
     os.makedirs(sd, exist_ok=True)
@@ -197,6 +202,12 @@ if os.path.exists(clp) and verX:
     mm2 = re.search(r'^##\s*([\d.]+)\s*[—–-]', ct2, re.M)
     if mm2 and mm2.group(1) != verX:
         fails.append(f'CHANGELOG 顶段版本 {mm2.group(1)} 与正文版本 {verX} 不一致')
+
+allow_root = ('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+stray = sorted(f for f in os.listdir(root)
+               if os.path.isfile(os.path.join(root, f)) and f not in allow_root
+               and re.search(r'\.(md|mjs|ps1|sh|json|css)$', f))
+if stray: fails.append('根目录有未登记的文件：' + ', '.join(stray))
 
 print()
 if fails:

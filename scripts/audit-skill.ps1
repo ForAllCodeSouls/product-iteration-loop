@@ -54,7 +54,9 @@ if ($Quick) {
     $mtQ = [regex]::Match([System.IO.File]::ReadAllText($clQ, [System.Text.Encoding]::UTF8), '(?m)^##\s*([\d.]+)\s*[—–-]')
     if ($mtQ.Success -and $mtQ.Groups[1].Value -ne $ver) { Write-Output "[FAIL] CHANGELOG 顶段版本 $($mtQ.Groups[1].Value) 与正文版本 $ver 不一致"; $verBadQ = $true }
   }
-  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ
+  $allowRootQ = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+  $strayQ = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRootQ -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
+  $badQ = ($missingQ.Count -gt 0) -or ($missQ.Count -gt 0) -or ($entriesQ -ne $idxQ) -or ($nQ -gt 40000) -or (-not $ver) -or ($unlistedQ.Count -gt 0) -or $hubExtraQ -or $hubLongQ -or $verBadQ -or ($strayQ.Count -gt 0)
   $tag = if ($badQ) { '[FAIL]' } else { '[OK]' }
   Write-Output "$tag v$(if ($ver) { $ver } else { '?' }) | $nQ chars | refs $($refsQ.Count - $missingQ.Count)/$($refsQ.Count) | lessons $entriesQ/$idxQ | scripts $($needQ.Count - $missQ.Count)/$($needQ.Count)"
   $sd = Join-Path $root '_state'; $sf = Join-Path $sd 'last-call.json'
@@ -69,6 +71,7 @@ if ($Quick) {
   if ($hubLongQ) { Write-Output "[FAIL] hub 过长（>8000 字符）：索引 hub 不该长过 8k" }
   if (-not $ver) { Write-Output '[FAIL] 正文找不到版本行「当前版本：x.y.z」' }
   if ($unlistedQ.Count) { Write-Output ('[FAIL] references 未在分工表登记：' + ($unlistedQ -join ', ')) }
+  if ($strayQ.Count) { Write-Output ('[FAIL] 根目录有未登记的文件：' + ($strayQ -join ', ')) }
   if ($nQ -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $nQ) 字符（阈值 3000），先收敛再加" }
   $vjQ = Join-Path $root 'versions.json'
   if (Test-Path -LiteralPath $vjQ) {
@@ -189,6 +192,9 @@ if ((Test-Path -LiteralPath $clP2) -and $verX) {
   if ($mmC.Success -and $mmC.Groups[1].Value -ne $verX) { [void]$fails.Add("CHANGELOG top $($mmC.Groups[1].Value) vs body $verX") }
 }
 
+$allowRoot = @('SKILL.md','README.md','CHANGELOG.md','versions.json','install.ps1','update.ps1','.gitignore')
+$stray = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $allowRoot -notcontains $_.Name -and $_.Name -match '\.(md|mjs|ps1|sh|json|css)$' } | ForEach-Object { $_.Name })
+if ($stray.Count) { [void]$fails.Add('根目录有未登记的文件：' + ($stray -join ', ')) }
 Write-Output ''
 if ($fails.Count -gt 0) {
   foreach ($f in $fails) { Write-Output "[FAIL] $f" }
