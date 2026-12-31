@@ -85,3 +85,10 @@
 - 应执行：改 sh 的收尾一律以「heredoc 结束符在哪行」为锚（先 `grep -n PYEOF`），新 shell 块插在 `PYEOF` **之后**；改完必须到云主机 `bash -n scripts/audit-skill.sh` 或直接跑一次全量审计。现 `gate-coverage.mjs` 已加静态巡检：heredoc 内出现 `if [ / fi / done / printf "<...> / VAR=$( / ; then` 一律 FAIL，未闭合也 FAIL。
 - 代价：一次发布已推 GitHub，回滚到云主机才发现，白跑一轮同步。
 - 状态：已验证
+## 35. 用 PowerShell 双引号字符串拼「带反引号的文本」：反引号是转义符，吃掉首字母
+
+- 症状：往 `SKILL.md` 加一行 `references/gate-chain.md` 的指针，写完审计报「references 未在分工表登记：gate-chain.md」，打开一看正文成了 `eferences/gate-chain.md`——首字母 `r` 没了，还混进一个 CR。
+- 触发：`$new = $old + "`n- … → `references/gate-chain.md`。"`。PowerShell 里反引号是转义符，`` `r `` 就是回车，于是 `` `references `` 变成「CR + eferences」。
+- 应执行：拼任何含反引号或反斜杠的文本，一律用**单引号 here-string**（`@'` … `'@`），需要换行就在块里直接换行；确要拼变量再用双引号，且别把 `` `r ``、`` `n ``、`` `t `` 这种组合写进正经文本。
+- 兜底：改完对「关键词是否原样存在」断言一次（`Select-String` / `grep`），别只看替换函数返回成功。
+- 状态：已验证
