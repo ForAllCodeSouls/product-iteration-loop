@@ -37,10 +37,13 @@ if os.environ.get('PIL_QUICK'):
     miss = [r for r in need if not os.path.exists(os.path.join(root, r))]
     lp = os.path.join(root, 'references', 'lessons-learned.md')
     entries = idx = 0
+    shards = sorted(p for p in glob.glob(os.path.join(root, 'references', 'lessons-*.md'))
+                    if os.path.basename(p) != 'lessons-learned.md')
     if os.path.exists(lp):
         lt = io.open(lp, encoding='utf-8').read()
-        entries = len(re.findall(r'^## \d+\.', lt, re.M))
         idx = len(re.findall(r'^\|.*\|\s*\d+\s*\|\s*$', lt, re.M))
+        for sp in shards:
+            entries += len(re.findall(r'(?m)^## \d+\.', io.open(sp, encoding='utf-8').read()))
     n = len(text)
     allrefs = sorted(f for f in os.listdir(os.path.join(root, 'references')) if f.endswith('.md'))
     unlisted = [f for f in allrefs if 'references/' + f not in text]
