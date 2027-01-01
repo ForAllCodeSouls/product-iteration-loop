@@ -97,7 +97,10 @@ public class PilCred {
   # ls-remote is a few hundred bytes and separates "link is down" from "push was rejected"
   # before we push at all -- and spots "remote already has our commit", skipping a no-op push.
   $headPre = (git -C $RepoDir rev-parse HEAD 2>$null).Trim()
-  $probe = git -C $RepoDir ls-remote origin ("refs/heads/" + $Branch) 2>&1
+  # Offline, ls-remote can hang for minutes -- worse to wait on than the push itself.
+  # Give it a budget: below 1 KB/s for 15 s counts as dead.
+  $netBudget = @("-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15")
+  $probe = git -C $RepoDir @netBudget ls-remote origin ("refs/heads/" + $Branch) 2>&1
   $probeExit = $LASTEXITCODE
   $probeText = ($probe | Out-String).Trim()
   if ($probeExit -ne 0) {

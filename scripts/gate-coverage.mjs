@@ -195,6 +195,12 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
     if (fs.readFileSync(abs, 'utf8').includes('\r')) crInRelease.push(rel);
   }
   if (crInRelease.length) problems.push(`发布脚本必须纯 LF，这些含 CRLF：${crInRelease.join(", ")}`);
+  // 1.31.45 的教训：门禁要求「发布脚本纯 LF」，但 core.autocrlf 会在检出时改成 CRLF——
+  // 规则必须写进仓库（.gitattributes eol=lf），否则换台机器检出就等于门禁假红。
+  const ga = path.join(root, '.gitattributes');
+  if (!fs.existsSync(ga)) problems.push("缺 .gitattributes：行尾规则没锁进仓库，别的机器检出会被 autocrlf 改成 CRLF（发布脚本 LF 门禁直接假红）");
+  else if (!/eol=lf/i.test(fs.readFileSync(ga, 'utf8'))) problems.push('.gitattributes 没有 eol=lf：只写 text=auto 等于没锁行尾');
+  else console.log('[OK] .gitattributes 把行尾锁成 LF（换机器检出不会被 autocrlf 改写）');
   if (!noBom.length && !extraBom.length) console.log(`[OK] 编码分工正确：${ps1Checked} 个 .ps1 该带 BOM 的都带了，其余文本无 BOM；发布脚本纯 LF`);
 }
 

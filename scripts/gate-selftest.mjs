@@ -345,6 +345,12 @@ addCase('update.ps1 混进 CRLF 行尾', () => {
   if (after === src) throw new Error('造错锚点失效：update.ps1 没有可替换的换行');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// .gitattributes 被删（行尾规则没锁进仓库，换机器检出就会把发布脚本改成 CRLF）必须被拦。
+addCase('.gitattributes 被删导致行尾不再锁定', () => {
+  const p = path.join(tmp, '.gitattributes');
+  if (!fs.existsSync(p)) throw new Error('造错锚点失效：干净副本里没有 .gitattributes');
+  fs.unlinkSync(p);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

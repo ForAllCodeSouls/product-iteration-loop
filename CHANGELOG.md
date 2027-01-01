@@ -1,3 +1,8 @@
+## 1.31.46 — 2027-01-01
+- 给 `ls-remote` 预检加低速预算：`-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15`，连续 15 秒低于 1 KB/s 就判死。上一版加了预检但没给预算——断网时它默认能挂几分钟，比原来等 push 还难受，等于把「闷头重试」换成了「闷头等待」。
+- `.gitattributes` 进守护：`gate-coverage` 现在要求它存在、且正文含 `eol=lf`。理由：上一版把「发布脚本必须纯 LF」写成门禁，但行尾规则只靠仓库配置还不够——`core.autocrlf` 开着时任何机器检出都会改回 CRLF，那门禁就是假红。规则必须在仓库里。造错验证：删掉 `.gitattributes` → 报「缺 .gitattributes：行尾规则没锁进仓库」。
+- `gate-selftest` 加用例「.gitattributes 被删导致行尾不再锁定」，用例数 39→40；`gate-cases` 同步。
+- 又踩一次同源问题：给 `update.ps1` 写中文注释立刻被「含中文却无 BOM」拦住——这个文件刻意保持纯 ASCII（不带 BOM），注释也得用英文。已改成英文；这条不用新门禁，现有 BOM 校验已经管住了。
 ## 1.31.45 — 2027-01-01
 - 新增 `.gitattributes`（`* text=auto eol=lf`，并把 ps1/sh/mjs/md/json/css 显式锁到 LF）。原因：1.31.44 刚给发布脚本加了「必须纯 LF」的门禁，推送时 git 就警告「LF will be replaced by CRLF」——同一台机器只要重新检出，`update.ps1` 就会变成 CRLF，门禁立刻假红，而且每次 diff 整文件重写。锁在仓库里比锁在每台机器的 `core.autocrlf` 上可靠。
 - 同时把本机仓库的 `core.autocrlf=false`、`core.eol=lf` 设上（这是机器配置，不进仓库；`.gitattributes` 才是给别人用的那一份）。
