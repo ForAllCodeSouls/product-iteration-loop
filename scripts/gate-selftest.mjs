@@ -232,6 +232,14 @@ addCase('同一数字规矩在不同脚本里不一致', () => {
   if (after === src) throw new Error('造错锚点失效：sh 里没有 margin-warn=4000 标记');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// README 写死版本号：对外文档钉死 vX.Y.Z 后必然被忘改，守护必须报出来。
+addCase('README 里写死了版本号', () => {
+  const p = path.join(tmp, 'README.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace(/^(# product-iteration-loop\n)/m, '$1\n> v1.0.0 旧版本\n');
+  if (after === src) throw new Error('造错锚点失效：README 标题行没匹配');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

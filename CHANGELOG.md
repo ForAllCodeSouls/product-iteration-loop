@@ -1,3 +1,9 @@
+## 1.31.25 — 2027-01-01
+
+- **重写 `README.md`**：原文件停留在 v1.13.0，`references/` 只列了 11 个（现 25）、`scripts/` 只列了 9 个（现 15），快速开始里没有 gate/healthcheck 四连，安装段还有一处断行把「references」写成了「eferences」。现在版本号、计数、命令全部对齐当前状态。
+- `check-registry.mjs` 新增第 7 条：**README 里不许写死 `vX.Y.Z`**（版本只在 `SKILL.md` 的「当前版本」行说），且 README 指向的 `scripts/`、`references/` 路径必须存在。
+  落地即抓到 README 把两条审计脚本写成 `audit-skill.sh|.ps1` 这种简写（不是真路径），已拆成两条真路径。
+- `gate-selftest` 新增 1 条用例（往 README 塞 `v1.0.0`，必须拦），`gate-cases` 25 → 26。
 ## 1.31.24 — 2027-01-01
 
 - `gate-coverage.mjs` 新增第 12 项：**数字型规矩三处对账**。同一份规矩（正文字符预算、余量告警阈值）在 `.sh` / `.ps1` / `.mjs` 里各写一遍，

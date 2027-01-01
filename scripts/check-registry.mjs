@@ -114,6 +114,21 @@ if (!existsSync(SCENE)) {
   else console.log('[OK] 经验条目结构完整：每条都有「应执行」与合法「状态」');
 }
 
+// 7：对外文档不写死版本号。README 是给外部使用者看的第一入口，一旦钉死 `vX.Y.Z`，
+// 除了每次发版都要记得改，还会出现「README 说 1.13.0、实际 1.31.x」这种把新用户直接带偏的旧值。
+// 规矩：版本只在 SKILL.md 的「当前版本」行说，README 里出现 `vX.Y.Z` 直接拦。
+// 顺带核对 README 里提到的 `references/x`、`scripts/x` 是否真实存在（死链对读者等于没有）。
+if (existsSync(join(ROOT, 'README.md'))) {
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const pinned = [...new Set([...readme.matchAll(/\bv\d+\.\d+\.\d+\b/g)].map((m) => m[0]))];
+  if (pinned.length) problems.push(`README.md 里写死了版本号 ${pinned.join(', ')}（版本只在 SKILL.md 的「当前版本」行说，否则必被忘改）`);
+  const links = [...new Set([...readme.matchAll(/`((?:scripts|references)\/[^`\s*]+)`/g)].map((m) => m[1]))]
+    .filter((rel) => !/xxx|\.\.\.|<|placeholder/i.test(rel))
+    .filter((rel) => !existsSync(join(ROOT, rel)));
+  if (links.length) problems.push(`README.md 指向的文件不存在：${links.join(', ')}`);
+  if (!pinned.length && !links.length) console.log('[OK] README.md 没写死版本号，指向的文件都存在');
+}
+
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {
