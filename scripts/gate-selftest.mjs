@@ -208,6 +208,14 @@ addCase('脚本没进必检清单', () => {
   const src = fs.readFileSync(p, 'utf8');
   fs.writeFileSync(p, src + '\n| `scripts/ghost-tool.mjs` | 造错用 | 造错用 |\n');
 }, true, 'coverage');
+// 触发评测集被删到只剩两条：description 的验收就没了依据，守护必须报。
+addCase('触发评测集缩水', () => {
+  const p = path.join(tmp, 'references', 'trigger-eval.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const cut = src.indexOf('## 不触发类');
+  if (cut < 0) throw new Error('造错锚点失效：trigger-eval 里没有「不触发类」段');
+  fs.writeFileSync(p, src.slice(0, src.indexOf('3. ') > 0 ? src.indexOf('3. ') : cut) + '\n' + src.slice(cut));
+}, true, 'coverage');
 // 场景索引漏了一行：把某个 references 从 scene-index.md 里抹掉，守护必须报「永远没人会读到」。
 addCase('场景索引漏了一个文件', () => {
   const p = path.join(tmp, 'references', 'scene-index.md');

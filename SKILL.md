@@ -94,7 +94,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - 每条硬规矩是机器拦的还是只能靠人（加规矩/加校验前必看） → `references/rule-coverage.md`。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.31.38（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.31.39（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -473,6 +473,8 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 3. **必须在真视口验收**：390 宽与桌面宽各一遍、明暗两套主题、不同浏览器内核各一次，截图存档才算验过。
 
 ## 性能、稳定性与数据安全
+
+触发自查：换过技能描述、或发现「该用的时候没被想起来」时，按 `references/trigger-eval.md` 的 20 条原话各撞一遍，优先补 description 而不是靠正文自救。
 
 细则在 `references/perf-security-playbook.md`（启动/内存/日志/并发/超时、灾备与状态恢复、日志分级与脱敏、告警分级、依赖风险、可观测性）。
 

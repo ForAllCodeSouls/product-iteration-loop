@@ -148,6 +148,28 @@ if (existsSync(join(ROOT, 'README.md'))) {
   }
 }
 
+// 9：触发评测集不能缩水。`description` 是唯一决定「这技能会不会被调用」的东西，
+// 而它的验收只能靠一批真实原话去撞；评测集被删到只剩两三条，等于没验过。
+// 判定：`references/trigger-eval.md` 存在，且「触发类」「不触发类」各至少 8 条带序号的用例。
+{
+  const p = join(ROOT, 'references', 'trigger-eval.md');
+  if (!existsSync(p)) {
+    problems.push('缺 references/trigger-eval.md（触发评测集：验 description 会不会漏唤或乱用）');
+  } else {
+    const body = readFileSync(p, 'utf8');
+    const cut = body.indexOf('## 不触发类');
+    if (cut < 0) {
+      problems.push('trigger-eval.md 缺「## 不触发类」段：只有该触发的用例测不出误触');
+    } else {
+      const count = (t) => (t.match(/^\d+\.\s/mg) || []).length;
+      const hit = count(body.slice(0, cut));
+      const miss = count(body.slice(cut));
+      if (hit < 8) problems.push(`trigger-eval.md 的「触发类」只有 ${hit} 条，少于 8 条，说明不了会不会漏唤`);
+      if (miss < 8) problems.push(`trigger-eval.md 的「不触发类」只有 ${miss} 条，少于 8 条，说明不了会不会乱用`);
+      if (hit >= 8 && miss >= 8) console.log(`[OK] 触发评测集结构完整：触发类 ${hit} 条、不触发类 ${miss} 条`);
+    }
+  }
+}
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {

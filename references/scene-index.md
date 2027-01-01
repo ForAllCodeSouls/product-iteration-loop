@@ -12,6 +12,7 @@
 | 门禁红了、想知道该修哪一道 | `gate-chain.md` 的排错入口 + `gate-registry.md` |
 | 想知道某条规矩由谁校验、能不能机器拦 | `rule-coverage.md` |
 | 不知道仓库里某个文件是干什么的 | `file-map.md` |
+| 技能没被想起来用、或看起来被乱用 | `trigger-eval.md` |
 | 做 UI：布局、配色、组件、动效、暗色、苹果风 | `ui-checklist.md` + `apple-design.md` + `apple-style.css` |
 | 多端/跨系统验收：手机、平板、电脑、不同浏览器内核、Windows/Linux/Android | `env-matrix.md`（+ `ui-checklist.md` 的视口段） |
 | 安全审计：路径穿越、越权、泄露、上传、日志脱敏 | `security-checklist.md` |
