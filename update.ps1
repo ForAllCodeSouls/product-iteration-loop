@@ -144,9 +144,17 @@ if (-not $NoPush) {
   git -C $RepoDir fetch origin $Branch 2>&1 | Out-Null
   $fetchCode = $LASTEXITCODE
   $remoteNow = "$(git -C $RepoDir rev-parse "origin/$Branch" 2>$null)".Trim()
-  if ($fetchCode -ne 0 -or $remoteNow -ne $headNow) {
+  # Two different failures, two different messages. 1.31.35 showed how bad it gets when
+  # they share one sentence: the fetch itself failed, so origin/<branch> was a stale ref
+  # that happened to equal HEAD -- the output read "HEAD eeca478 vs origin/main eeca478"
+  # and then claimed "push did not land", which is self-contradictory and useless.
+  if ($fetchCode -ne 0) {
+    Say ("!! cannot reach the remote: git fetch exit " + $fetchCode + " (HEAD " + $headNow.Substring(0,7) + ")") "Red"
+    throw "network unreachable -- cannot confirm the push landed. Nothing was installed; fix the connection and re-run."
+  }
+  if ($remoteNow -ne $headNow) {
     Say ("!! push did not land: HEAD " + $headNow.Substring(0,7) + " vs origin/$Branch " + $remoteNow.Substring(0,[Math]::Min(7,$remoteNow.Length))) "Red"
-    throw "push did not reach the remote (network or auth). Nothing was installed; fix the connection and re-run."
+    throw "push did not reach the remote (auth or rejected). Nothing was installed; check the push output above."
   }
   Say ("    push landed: origin/$Branch = " + $remoteNow.Substring(0,7)) "Green"
 }

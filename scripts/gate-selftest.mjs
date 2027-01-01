@@ -273,6 +273,14 @@ addCase('install.ps1 不再清理 _archive', () => {
   if (after === src) throw new Error('造错锚点失效：install.ps1 里没找到打快照前的清理调用');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// update.ps1 把「网络不可达」与「推送未落地」合成一句报错（自相矛盾的 sha 对照）必须被拦。
+addCase('update.ps1 把网络故障与未落地混为一谈', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('cannot reach the remote')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到网络不可达那条分支');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

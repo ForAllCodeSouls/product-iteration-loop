@@ -313,6 +313,8 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       // 1.31.33：github.com 不可达时推送失败，脚本却照样去等 CI 并烧完超时，最后报「CI still running」误导。
       // 光看 git 的退出码不够，必须比对 HEAD 与 origin/<branch>。
       ['推送必须核对真的落地', /push did not land/],
+      // 网络不可达与推送未落地必须分开报：合成一句时 1.31.35 出现过「HEAD x vs origin/main x 却说没落地」。
+      ['网络不可达单独报', /cannot reach the remote/],
     ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`update.ps1 的发布守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);

@@ -1,3 +1,9 @@
+## 1.31.36 — 2027-01-01
+- 拆开 `update.ps1` 第 2a 步的两种失败。1.31.35 发布时 git 网络时断时续，`fetch` 本身失败、`origin/main` 是旧引用恰好等于 `HEAD`，脚本却输出 `HEAD eeca478 vs origin/main eeca478` 又说 `push did not land` —— 自相矛盾，等于没报。
+  - `fetch` 失败 → `cannot reach the remote: git fetch exit N (HEAD xxxxxxx)` + 提示「网络不可达，无法确认是否落地」；
+  - `fetch` 成功但 `origin/<branch> ≠ HEAD` → 才报 `push did not land`（属于鉴权/被拒）。
+- `gate-coverage` 第 14 项加锚点「网络不可达单独报」；`gate-selftest` 加用例「把两种失败合成一句必须被拦」，用例数 30→31。
+- 1.31.35 实测过的 6 次重试里，第 3 次正是这条误导路径；现在同样情境会明确说网络问题。
 ## 1.31.35 — 2027-01-01
 - `install.ps1` 每次安装往 `_archive` 丢一份整包快照（约 1.2 MB），从没有人清理，只增不减。现新增 `0b) 清理旧快照`：**只留最新 5 份**；若仍超 200 MB，按时间从旧到新删到限额；**永不删最后一份**（否则出问题就没东西可回滚）。清理在打新快照之前跑。
 - 新增 `-PruneOnly -ArchiveDir <目录>` 用于脱离真实安装自测；另加 `-KeepSnapshots` / `-MaxArchiveMB` 两个可调参数。
