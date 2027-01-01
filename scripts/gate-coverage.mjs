@@ -296,6 +296,24 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   }
 }
 
+// 发布脚本不许「推完就装」：update.ps1 若不等 CI 结论，一个红的版本会直接落到本机成为"当前版本"。
+// 这里钉住三处：按 head_sha 查 CI、失败必须中止安装、超时是否放行必须显式开关。
+{
+  const p = path.join(root, 'update.ps1');
+  if (!fs.existsSync(p)) problems.push('缺 update.ps1（本地发布入口）');
+  else {
+    const body = fs.readFileSync(p, 'utf8');
+    const need = [
+      ['按 head_sha 查 CI', /actions\/runs\?head_sha=/],
+      ['CI 失败中止安装', /CI failed: .*install aborted/],
+      ['超时需显式放行', /-AllowCITimeout/],
+    ];
+    const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
+    if (lost.length) problems.push(`update.ps1 的 CI 守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);
+    else console.log('[OK] update.ps1 会等 CI：按 head_sha 轮询、失败中止安装、超时需显式放行');
+  }
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

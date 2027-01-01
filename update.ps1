@@ -4,6 +4,8 @@
 #   powershell -ExecutionPolicy Bypass -File .\update.ps1 -Message "feat: add xxx"
 #   powershell -ExecutionPolicy Bypass -File .\update.ps1 -NoPush      # commit + install only
 #   powershell -ExecutionPolicy Bypass -File .\update.ps1 -NoInstall   # commit + push only
+#   powershell -ExecutionPolicy Bypass -File .\update.ps1 -NoWaitCi    # push, do not wait for CI
+#   powershell -ExecutionPolicy Bypass -File .\update.ps1 -AllowCITimeout -CiTimeoutSec 600
 # Push reuses the Windows credential store for github.com; falls back to plain
 # `git push` (Git Credential Manager prompt) when no stored credential is found.
 # Pure ASCII on purpose: PS 5.1 mis-decodes non-BOM UTF-8 script files.
@@ -15,7 +17,10 @@ param(
   [string]$Target   = "$env:LOCALAPPDATA\Doubao\User Data\Default\.doubao\agent_mode\workspace\.user_skills\product-iteration-loop",
   [switch]$NoPush,
   [switch]$NoInstall,
-  [switch]$SkipAudit
+  [switch]$SkipAudit,
+  [switch]$NoWaitCi,
+  [switch]$AllowCITimeout,
+  [int]$CiTimeoutSec = 480
 )
 
 # NOTE: keep "Continue" here. git writes progress/warnings to stderr, and under
@@ -101,6 +106,25 @@ public class PilCred {
   if ($code -ne 0) {
     if (($out -join " ") -match 'Everything up-to-date|up-to-date') {
       Say "==> nothing to push" "DarkGray"
+    } elseif (($out -join " ") -match 'rejected|fetch first|non-fast-forward') {
+      # Local git history can lag the remote when commits were made through the GitHub API
+      # (the repo's own push helper does that). Replaying our work on top of the remote is lossless:
+      # `reset --soft` moves HEAD only, the working tree keeps every local edit.
+      Say "==> remote moved ahead; replaying local commit on top of origin/$Branch" "Yellow"
+      git -C $RepoDir fetch origin $Branch 2>&1 | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "git fetch failed (exit $LASTEXITCODE)" }
+      git -C $RepoDir reset --soft "origin/$Branch" 2>&1 | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "git reset --soft origin/$Branch failed (exit $LASTEXITCODE)" }
+      git -C $RepoDir add -A
+      $msg2 = if ($Message) { $Message } else { "update " + (Get-Date -Format "yyyy-MM-dd HH:mm") }
+      git -C $RepoDir -c user.name="product-iteration-loop" -c user.email="dev@local" commit -qm $msg2
+      if ($LASTEXITCODE -ne 0) { throw "recommit after replay failed (exit $LASTEXITCODE)" }
+      Say ("    replayed: " + (git -C $RepoDir log --oneline -1)) "Green"
+      $out = git -C $RepoDir -c credential.helper= -c http.extraheader="AUTHORIZATION: basic $b64" push origin $Branch 2>&1
+      if (-not $b64) { $out = git -C $RepoDir push origin $Branch 2>&1 }
+      if ($LASTEXITCODE -ne 0) { throw "git push failed after replay (exit $LASTEXITCODE)" }
+      $remote = git -C $RepoDir rev-parse --short "origin/$Branch" 2>$null
+      Say "==> pushed after replay, origin/$Branch at $remote" "Green"
     } else {
       throw "git push failed (exit $code)"
     }
@@ -110,7 +134,50 @@ public class PilCred {
   }
 }
 
-# ---- 3) reinstall into local skills dir ----------------------------------
+# ---- 2b) wait for CI (default on) ----------------------------------------
+# Without this, update.ps1 pushed and immediately installed whatever it just pushed:
+# a red CI (a broken gate, a missing file) lands on the local machine as the "current" skill
+# before anyone sees the badge. Now we poll the run for our own sha and stop on failure.
+if ($NoPush -or $NoWaitCi) {
+  Say "==> CI wait skipped" "DarkGray"
+} else {
+  $headSha = (git -C $RepoDir rev-parse HEAD 2>$null | Select-Object -First 1)
+  $headSha = "$headSha".Trim()
+  if ($headSha -notmatch '^[0-9a-f]{40}$') { throw "cannot resolve local HEAD sha" }
+  Say ("==> waiting for CI on " + $headSha.Substring(0, 7) + " (timeout " + $CiTimeoutSec + "s)") "Cyan"
+  $hdr = @{ 'User-Agent' = 'pil-update'; Accept = 'application/vnd.github+json' }
+  $deadline = (Get-Date).AddSeconds($CiTimeoutSec)
+  $verdict = "timeout"
+  $lastNote = ""
+  while ((Get-Date) -lt $deadline) {
+    try {
+      $runs = Invoke-RestMethod -Uri ("https://api.github.com/repos/$User/$Repo/actions/runs?head_sha=" + $headSha + "&per_page=1") -Headers $hdr -TimeoutSec 20
+      $run = $runs.workflow_runs | Select-Object -First 1
+    } catch { $run = $null }
+    if (-not $run) {
+      $verdict = "unknown"
+      break
+    }
+    if ($run.status -eq "completed") {
+      $verdict = if ($run.conclusion -eq "success") { "success" } else { "failure" }
+      $lastNote = "$($run.conclusion) ($($run.html_url))"
+      break
+    }
+    $lastNote = "still $($run.status)"
+    Start-Sleep -Seconds 15
+  }
+  if ($verdict -eq "success") {
+    Say ("    CI green: " + $lastNote) "Green"
+  } elseif ($verdict -eq "failure") {
+    throw ("CI failed: " + $lastNote + " -- install aborted (local skill left untouched). Fix, push again, or re-run with -NoWaitCi to install anyway.")
+  } elseif ($verdict -eq "timeout") {
+    Say ("    CI did not finish within " + $CiTimeoutSec + "s (" + $lastNote + ")") "Yellow"
+    if (-not $AllowCITimeout) { throw "CI still running; install aborted. Check the badge, or re-run with -AllowCITimeout / -NoWaitCi." }
+    Say "    -AllowCITimeout given, continuing" "Yellow"
+  } else {
+    Say "    cannot read CI status (no network / rate limited) -- continuing without that guard" "Yellow"
+  }
+}
 if ($NoInstall) {
   Say "==> install skipped (-NoInstall)" "DarkGray"
 } else {

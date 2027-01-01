@@ -248,6 +248,14 @@ addCase('install.ps1 的回滚安全网被删', () => {
   if (after === src) throw new Error('造错锚点失效：install.ps1 里没有回滚相关行');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// update.ps1 的 CI 守门被拆：删掉「失败中止安装」那行，守护必须报出来。
+addCase('update.ps1 不再等 CI 就安装', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('install aborted (local skill left untouched)')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到中止安装那行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;
