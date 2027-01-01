@@ -209,6 +209,21 @@ addCase('场景索引漏了一个文件', () => {
   if (after === src) throw new Error('造错锚点失效：scene-index 里没找到 security-checklist.md');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 悬空指路：把某个 references 文件改名，指着它的那条「细则见 xxx.md」就成了死链，必须报。
+addCase('references 之间的指路指向不存在的文件', () => {
+  const p = path.join(tmp, 'references', 'perf-security-playbook.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src + '\n\n> 细则见 `references/not-exist-playbook.md`。\n';
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// 经验条目缺状态：删掉某条末尾的「状态：」，机器看来与完整条目没区别，检索到就照着半句做。
+addCase('经验条目缺状态字段', () => {
+  const p = path.join(tmp, 'references', 'lessons-gates-ui.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.startsWith('- 状态：')).join('\n') + '\n';
+  if (after === src) throw new Error('造错锚点失效：lessons-gates-ui 里没有状态行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

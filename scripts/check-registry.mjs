@@ -73,6 +73,47 @@ if (!existsSync(SCENE)) {
   if (!unref.length && !sceneMissing.length) console.log(`[OK] 场景索引覆盖 ${listDir('references').length - SCENE_EXEMPT.size}/${listDir('references').length - SCENE_EXEMPT.size} 个待索引文件，引用路径全部存在`);
 }
 
+// 5：跨引用不悬空。file-map 只管「文件登记」，但 references 之间互相指路（「细则见 x.md」）
+// 才是实际被读的路径；被指的文件改名/删掉后，指着的那一行就成了死链，谁也不会发现。
+// 只认反引号包起来的 `references/x`、`scripts/x`，且排除通配（`scripts/x.*`）。
+{
+  const dangling = [];
+  for (const f of listDir('references').filter((x) => x.endsWith('.md'))) {
+    const body = readFileSync(join(ROOT, 'references', f), 'utf8');
+    for (const m of body.matchAll(/`((?:scripts|references)\/[^`\s*]+)`/g)) {
+      const rel = m[1];
+      if (rel === `references/${f}`) continue;
+      // 文档里的示例占位（`references/xxx.md`、`references/<name>`）不是真路径，不算死链
+      if (/xxx|\.\.\.|<|}>\{|placeholder/i.test(rel)) continue;
+      if (!existsSync(join(ROOT, rel))) dangling.push(`${f} → ${rel}`);
+    }
+  }
+  const uniq = [...new Set(dangling)];
+  if (uniq.length) problems.push(`references 里有悬空指路（指的文件不存在）：${uniq.slice(0, 6).join('；')}`);
+  else console.log('[OK] references 之间的指路全部有效，没有死链');
+}
+
+// 6：经验条目结构完整。经验库是本技能最值钱的资产，但一条写到一半（缺「应执行」或没标状态）
+// 在机器看来与完整条目没区别，检索到它就会照着半句去做。
+// 判定：分片里每个 `## N. 标题` 段必须同时出现「应执行」与「状态：已验证|待验证」。
+{
+  const bad = [];
+  for (const f of listDir('references').filter((x) => /^lessons-.*\.md$/.test(x))) {
+    const body = readFileSync(join(ROOT, 'references', f), 'utf8');
+    const parts = body.split(/\n(?=## \d+\. )/);
+    for (const seg of parts) {
+      const m = seg.match(/^## (\d+)\.\s*([^\n]*)/);
+      if (!m) continue;
+      const no = m[1];
+      const hasDo = seg.includes('应执行');
+      const hasState = /状态：(已验证|待验证)/.test(seg);
+      if (!hasDo || !hasState) bad.push(`${f} 第 ${no} 条缺${hasDo ? '' : '「应执行」'}${hasState ? '' : '「状态」'}`);
+    }
+  }
+  if (bad.length) problems.push(`经验条目结构不全：${bad.slice(0, 6).join('；')}`);
+  else console.log('[OK] 经验条目结构完整：每条都有「应执行」与合法「状态」');
+}
+
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {
