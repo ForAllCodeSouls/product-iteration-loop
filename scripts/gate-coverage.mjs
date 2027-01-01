@@ -391,10 +391,16 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       ['未知路径按全量（fail-safe）', /fail-safe: unknown path counts as tier A/],
       ['未知路径文案', /没见过的路径，按全量算/],
       ['docs 里的非文本文件不按目录名放行', /docs 里的非文本文件/],
+      // 分级器凭空给建议是不够的：必须有 --check 自证模式，且 CI 里真的跑它，否则它被改松了没人知道。
+      ['自带 --check 自证模式', /--check 发现分级被改松/],
+      ['自证失败退出码 10', /process\.exit\(10\)/],
     ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`plan-gates 的兜底被拆了：缺 ${lost.join('、')}（分级器把没见过的改动判成轻量档 = 悄悄省掉测试）`);
-    else console.log('[OK] plan-gates 分级器兜底齐全：未知路径一律按全量，docs 非文本不放行');
+    else console.log('[OK] plan-gates 分级器兜底齐全：未知路径一律按全量，docs 非文本不放行，自带 --check 自证');
+    const ci = path.join(root, '.github', 'workflows', 'ci.yml');
+    const ciBody = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8') : '';
+    if (!/plan-gates\.mjs --check/.test(ciBody)) problems.push('CI 没跑 plan-gates --check：分级器被改松只会在省掉测试时才疼');
   }
 }
 

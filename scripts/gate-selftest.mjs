@@ -379,6 +379,14 @@ addCase('plan-gates 把未知路径降级成轻量档', () => {
   if (after === src) throw new Error('造错锚点失效：plan-gates 里没有未知路径兜底行');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 分级器丢掉 CI 自证步骤（它被改松就再没人验）必须被拦。
+addCase('CI 不再跑 plan-gates 自证', () => {
+  const p = path.join(tmp, '.github', 'workflows', 'ci.yml');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace(/\s+- name: plan-gates 自证\n\s+run: node scripts\/plan-gates\.mjs --check\n/, '\n');
+  if (after === src) throw new Error('造错锚点失效：ci.yml 里没找到 plan-gates 自证步骤');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

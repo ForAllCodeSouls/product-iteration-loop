@@ -30,6 +30,10 @@ jobs:
 
       - name: gate coverage
         run: node scripts/gate-coverage.mjs
+      # 分级器自证：它给出的是「这轮可以少跑哪几道门」，一旦把门禁类路径判成轻量档，
+      # 本机全绿、只在真错漏过去时才疼。这里用一批夹具路径断言档位没被改松（不符退出 10）。
+      - name: plan-gates 自证
+        run: node scripts/plan-gates.mjs --check
       - name: gate selftest（bash 侧，20 条全跑）
         env:
           PIL_AUDIT_IMPL: sh

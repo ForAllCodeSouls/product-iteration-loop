@@ -5,7 +5,8 @@
 //   node scripts/plan-gates.mjs --staged        # 看已 add 的改动
 //   node scripts/plan-gates.mjs --files a.md,scripts/x.mjs
 //   node scripts/plan-gates.mjs --json          # 给脚本消费
-// 退出码：0 正常（只是建议，不拦人）；1 拿不到改动清单（不是 git 仓库且没传 --files）
+//   node scripts/plan-gates.mjs --check         # 自证模式：拿一批夹具路径断言分级没被改松（CI 里跑）
+// 退出码：0 正常（只是建议，不拦人）；1 拿不到改动清单（不是 git 仓库且没传 --files）；10 --check 发现分级被改松
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -15,6 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const argv = process.argv.slice(2);
 const json = argv.includes('--json');
+const check = argv.includes('--check');
 
 function fromGit(staged) {
   const args = staged ? ['diff', '--name-only', '--cached'] : ['diff', '--name-only', 'HEAD'];
@@ -66,6 +68,33 @@ function classify(f) {
 }
 
 const ORDER = ['C', 'B', 'A'];
+
+// --check：分级器自己也要被验，否则「把 scripts/ 判成文案档」这种改动本机全绿、只在省了测试时才疼。
+// 用例写死成路径 + 期望档位，跑一遍比对；任何一条不符就退出 10。
+if (check) {
+  const CASES = [
+    ['scripts/gate-coverage.mjs', 'A'], ['scripts/plan-gates.mjs', 'A'],
+    ['install.ps1', 'A'], ['update.ps1', 'A'], ['.gitattributes', 'A'],
+    ['.github/workflows/ci.yml', 'A'], ['scripts/vp-fixtures/a.sh', 'A'],
+    ['docs/setup.bin', 'A'], ['tools/whatever.py', 'A'],
+    ['SKILL.md', 'B'], ['versions.json', 'B'], ['CHANGELOG.md', 'B'],
+    ['references/file-map.md', 'B'], ['docs/testing.md', 'B'],
+    ['notes.md', 'C'], ['references/apple-style.css', 'B'],
+  ];
+  const bad = [];
+  for (const [f, want] of CASES) {
+    const [got] = classify(f);
+    if (got !== want) bad.push(`${f}：期望 ${want}，实际 ${got}`);
+  }
+  if (bad.length) {
+    console.log('[FAIL] 分级器把改动判轻了（等于悄悄省掉测试）：');
+    for (const b of bad) console.log('  ' + b);
+    process.exit(10);
+  }
+  console.log(`[ OK ] 分级器自证通过：${CASES.length} 条夹具，门禁类路径一律全量档，未知路径不降级。`);
+  process.exit(0);
+}
+
 const rows = files.map((f) => {
   const [t, why] = classify(f);
   return { file: f, tier: t, why };

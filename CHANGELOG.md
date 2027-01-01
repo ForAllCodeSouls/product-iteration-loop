@@ -1,3 +1,8 @@
+## 1.31.50 — 2027-01-02
+- 分级器补上「自证」：`node scripts/plan-gates.mjs --check` 拿 16 条夹具路径断言档位——`scripts/*`、`install.ps1`、`update.ps1`、`.gitattributes`、`.github/*`、`scripts/vp-fixtures/*`、`docs/*.bin`、`tools/*.py` 必须全量档，`SKILL.md`/`versions.json`/`references/*` 最多结构档，`*.md`/`*.css` 才是文案档；任何一条不符退出 10。
+- 上一版它只「给建议」，建议被改松了本机全绿，只在真错漏过去时才疼——这是「门禁要能造出失败」这条规矩落到分级器上。
+- CI 新增一步跑 `--check`；`gate-coverage` 同时钉住三件事：`--check` 存在、失败退出码是 10、`ci.yml` 里真的调了它。删了任何一件都 FAIL。
+- `gate-selftest` 用例「CI 不再跑 plan-gates 自证」，用例 44→45，基线同步。
 ## 1.31.49 — 2027-01-02
 - 新增 `scripts/plan-gates.mjs`：按改动文件给出档位与命令。以前「这轮该跑几道门」是每轮临时拍，拍松了就漏测、拍紧了就把十几分钟耗在改一行文案上。现在输出 `文案 / 结构 / 全量` 三档 + 该跑的命令 + 各步耗时（本机 5s / 8s / 210s 量级）。
 - 分级只看「这道门能不能发现这类错」，不看改动大小：`scripts/`、`install.ps1`、`update.ps1`、`.gitattributes`、`.github/` 一律全量档，因为错会静默放行。

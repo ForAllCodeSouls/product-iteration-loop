@@ -20,7 +20,7 @@ description: 面向网页、小程序、Android/iOS、Windows/macOS/Linux 客户
 ```bash
 bash scripts/audit-skill.sh --quick                                        # Linux / macOS / 云主机
 node scripts/check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
-node scripts/plan-gates.mjs                                               # 改什么→这轮最少跑哪几道门+耗时（未知路径按全量，只建议不拦人）
+node scripts/plan-gates.mjs                                               # 改什么→这轮最少跑哪几道门+耗时（未知路径按全量，只建议不拦人；--check 自证，CI 里跑）
 node scripts/gate-selftest.mjs                                           # 发布前：造错验证审计真拦得住（约 15 秒）
 node scripts/gate-coverage.mjs                                           # 发布前：校验点/用例数没被削弱的基线守护（约 1 秒）
 node scripts/healthcheck.mjs                                             # 发布前体检：审计+守护+自检一条命令跑完，出一张表（约 1 分钟，慢可加 --quick；--online 追加版本核对与内容漂移）
@@ -95,7 +95,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - 每条硬规矩是机器拦的还是只能靠人（加规矩/加校验前必看） → `references/rule-coverage.md`。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.31.49（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.31.50（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
