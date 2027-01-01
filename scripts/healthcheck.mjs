@@ -150,8 +150,11 @@ if (online) {
   if (process.env.LOCALAPPDATA) candidates.push(path.join(process.env.LOCALAPPDATA, 'Doubao', 'User Data', 'Default', '.doubao', 'agent_mode', 'workspace', '.user_skills', 'product-iteration-loop'));
   if (process.env.USERPROFILE) candidates.push(path.join(process.env.USERPROFILE, 'Doubao', 'User Data', 'Default', '.doubao', 'agent_mode', 'workspace', '.user_skills', 'product-iteration-loop'));
   if (process.env.HOME) candidates.push(path.join(process.env.HOME, '.doubao', 'agent_mode', 'workspace', '.user_skills', 'product-iteration-loop'));
-  const self = path.resolve(root);
-  const others = [...new Set(candidates.map((p) => path.resolve(p)))].filter((p) => p !== self && fs.existsSync(p));
+  const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+  // 比 realpath 再判断「是不是同一个目录」：`.user_skills` 常常是个软链（云主机上就指向 /runtime/user_skills），
+  // 按字符串比会把「同一份目录」当成第二份副本，还报「完全一致」——看起来检查过了，其实没检查任何东西。
+  const self = real(root);
+  const others = [...new Set(candidates.filter((p) => fs.existsSync(p)).map(real))].filter((p) => p !== self);
   if (!others.length) {
     steps.push({ name: '副本一致', code: 0, note: '跳过（这台机器只有一份）', ms: Date.now() - t0, hard: false, skip: true });
   } else {

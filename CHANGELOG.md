@@ -1,3 +1,6 @@
+## 1.31.31 — 2027-01-01
+- 修副本比对「比了个假」：`.user_skills` 在云主机是个软链（指向 `/runtime/user_skills`），按字符串比路径会把同一份目录当成"第二份副本"，还报「与另外 1 份完全一致」——看着检查过，其实一个文件都没比。现按 `realpath` 去重，云主机正确显示「跳过（这台机器只有一份）」。
+- Windows 侧实测能点名两份：改仓库里的 `healthcheck.mjs` 未安装时，输出 `LOCALAPPDATA 副本 1 个文件不同` 与 `USERPROFILE 副本 1 个文件不同`。
 ## 1.31.30 — 2027-01-01
 - 修 1.31.29 第七步的「天天假红」：本机仓库工作区是 CRLF（`core.autocrlf=true`），而 `install.ps1` 装的是 GitHub zip 里的 LF 版本 —— 按字节比，同一份内容只因行尾不同就全报不一致，结果就是被无视。现按 `\r\n → \n` 归一后比内容（与 `check-drift` 同口径）。修前「3 个文件不同」，修后「完全一致」。
 - 造错验证过它真会拦：往另一份副本的 `references/ui-checklist.md` 追加一行 → `[参考] LOCALAPPDATA 副本 1 个文件不同（如 references/ui-checklist.md）`；还原后回到「完全一致」。
