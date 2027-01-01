@@ -1,4 +1,7 @@
-## 1.31.37 — 2027-01-01
+## 1.31.38 — 2027-01-01
+- 把「少占内存」从口头要求变成硬指标。`SKILL.md` 性能章加 1.1 条：任何产物（面板、服务、脚本、客户端）先给常驻 RSS 与空闲 CPU 基线数（服务 <50 MB、桌面/移动端 <80 MB、空闲 CPU ≈0，按项目类型取并写进 `docs/architecture.md`），超基线必须 `[实测]` 说明理由；改完至少给一项指标的前后对比，只报「优化了」不算完成。
+- 列了省内存的固定手法：流式读写不整包进内存、大列表用游标/分页不 `all()`、连接与客户端复用、懒加载按需解码、空闲不轮询、任务串行可中断、日志滚动不无限追加；新增依赖先估常驻内存与包体积增量。
+- `references/perf-security-playbook.md` 新增「内存与资源：怎么量、怎么省」：Linux `ps`/`top`/`time`、Windows `Get-Process` 差值、Go `ReadMemStats`/pprof、Node `memoryUsage()`、DevTools/`dumpsys meminfo` 各怎么取样；八类常见浪费（整包读、全量 fetchall、空转轮询、每请求新建 client、日志不滚动、缓存无上限、资源预载、随手引库）及改法；交付说明的统一格式 `[实测] 常驻 RSS 38 MB → 24 MB …`。## 1.31.37 — 2027-01-01
 - `check-registry.mjs` 加第 8 条：磁盘上每个脚本都必须同时进 `audit-skill.ps1` 的 `$needQ` 与 `audit-skill.sh` 的 `NEED_SCRIPTS`。此前的「清单一致性」只比对这两份列表**彼此**相同——新加一个脚本、两份都忘加，两边依然一致，于是 install 的 pre-flight 不要求它、审计也不核它在不在，缺文件要等到真正调用那一刻才炸。
 - 造错验证：往 `scripts/` 塞一个 `_orphan-probe.mjs`（连 file-map 也不登记）→ 同时报出「没登记」「没进 ps1 清单」「没进 sh 清单」三条，删掉即恢复。
 - `gate-selftest` 加用例「脚本进了 file-map 却没进必检清单必须被拦」，用例数 31→32；`gate-cases` 同步；`file-map.md` 与 `gate-chain.md` 计数文案同步。## 1.31.36 — 2027-01-01
