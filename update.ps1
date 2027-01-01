@@ -110,11 +110,11 @@ public class PilCred {
   if ($headPre -and $probeText -match [regex]::Escape($headPre)) {
     Say ("==> remote already at " + $headPre.Substring(0,7) + ", nothing to push") "Gray"
   } elseif ($b64) {
-    $out = git -C $RepoDir -c credential.helper= -c http.extraheader="AUTHORIZATION: basic $b64" push origin $Branch 2>&1
+    $out = git -C $RepoDir @netBudget -c credential.helper= -c http.extraheader="AUTHORIZATION: basic $b64" push origin $Branch 2>&1
     $code = $LASTEXITCODE
   } else {
     Say "==> push (Git Credential Manager, a login window may appear)" "Cyan"
-    $out = git -C $RepoDir push origin $Branch 2>&1
+    $out = git -C $RepoDir @netBudget push origin $Branch 2>&1
     $code = $LASTEXITCODE
   }
   $out | Where-Object { $_ -notmatch 'basic|ghp_|github_pat_' } | ForEach-Object { Say ("    " + $_) "DarkGray" }
@@ -136,8 +136,8 @@ public class PilCred {
       git -C $RepoDir -c user.name="product-iteration-loop" -c user.email="dev@local" commit -qm $msg2
       if ($LASTEXITCODE -ne 0) { throw "recommit after replay failed (exit $LASTEXITCODE)" }
       Say ("    replayed: " + (git -C $RepoDir log --oneline -1)) "Green"
-      $out = git -C $RepoDir -c credential.helper= -c http.extraheader="AUTHORIZATION: basic $b64" push origin $Branch 2>&1
-      if (-not $b64) { $out = git -C $RepoDir push origin $Branch 2>&1 }
+      $out = git -C $RepoDir @netBudget -c credential.helper= -c http.extraheader="AUTHORIZATION: basic $b64" push origin $Branch 2>&1
+      if (-not $b64) { $out = git -C $RepoDir @netBudget push origin $Branch 2>&1 }
       if ($LASTEXITCODE -ne 0) { throw "git push failed after replay (exit $LASTEXITCODE)" }
       $remote = git -C $RepoDir rev-parse --short "origin/$Branch" 2>$null
       Say "==> pushed after replay, origin/$Branch at $remote" "Green"

@@ -351,6 +351,22 @@ addCase('.gitattributes 被删导致行尾不再锁定', () => {
   if (!fs.existsSync(p)) throw new Error('造错锚点失效：干净副本里没有 .gitattributes');
   fs.unlinkSync(p);
 }, true, 'coverage');
+// .gitattributes 只锁行尾、没把二进制后缀标 binary（图片和压缩包会被当文本转换而损坏）必须被拦。
+addCase('.gitattributes 没标二进制后缀', () => {
+  const p = path.join(tmp, '.gitattributes');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !/binary/i.test(l)).join('\n');
+  if (after === src) throw new Error('造错锚点失效：.gitattributes 里没有 binary 规则');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// push 不带网络预算（断网时和原来的闷头等待一样）必须被拦。
+addCase('update.ps1 的 push 没带网络预算', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').map((l) => (/ push origin /.test(l) ? l.replace('@netBudget ', '') : l)).join('\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 里没有带预算的 push 行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

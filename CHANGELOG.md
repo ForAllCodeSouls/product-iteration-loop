@@ -1,3 +1,7 @@
+## 1.31.47 — 2027-01-02
+- 两处 `git push` 也带上网络预算（`@netBudget`：低速 1000 B/s、连续 15 s 判死）。上一版只给 `ls-remote` 预检加了预算，push 还是裸的——断网时它照样能挂几分钟，等于预检白做。门禁加锚点「推送也带网络预算」（`@netBudget -c credential.helper=`），删掉即 FAIL。
+- `.gitattributes` 补二进制规则（png/jpg/gif/ico/webp/zip/gz/pdf/db 显式 `binary`）。上一版只写 `* text=auto eol=lf`，通配规则会把图片和压缩包当文本做行尾转换——真加载一张 png 就会坏。`gate-coverage` 现在要求 png/zip/db 三类必须显式 binary，造错验证：删掉所有 binary 行 → 报「没把二进制后缀标 binary」。
+- `gate-selftest` 加用例「.gitattributes 没标二进制后缀」「update.ps1 的 push 没带网络预算」，用例数 40→42；`gate-cases` 同步。
 ## 1.31.46 — 2027-01-01
 - 给 `ls-remote` 预检加低速预算：`-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15`，连续 15 秒低于 1 KB/s 就判死。上一版加了预检但没给预算——断网时它默认能挂几分钟，比原来等 push 还难受，等于把「闷头重试」换成了「闷头等待」。
 - `.gitattributes` 进守护：`gate-coverage` 现在要求它存在、且正文含 `eol=lf`。理由：上一版把「发布脚本必须纯 LF」写成门禁，但行尾规则只靠仓库配置还不够——`core.autocrlf` 开着时任何机器检出都会改回 CRLF，那门禁就是假红。规则必须在仓库里。造错验证：删掉 `.gitattributes` → 报「缺 .gitattributes：行尾规则没锁进仓库」。

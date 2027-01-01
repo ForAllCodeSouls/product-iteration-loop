@@ -201,6 +201,15 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   if (!fs.existsSync(ga)) problems.push("缺 .gitattributes：行尾规则没锁进仓库，别的机器检出会被 autocrlf 改成 CRLF（发布脚本 LF 门禁直接假红）");
   else if (!/eol=lf/i.test(fs.readFileSync(ga, 'utf8'))) problems.push('.gitattributes 没有 eol=lf：只写 text=auto 等于没锁行尾');
   else console.log('[OK] .gitattributes 把行尾锁成 LF（换机器检出不会被 autocrlf 改写）');
+  // 只写 `* text=auto eol=lf` 不够：通配规则会连图片、压缩包一起当文本做行尾转换，直接损坏文件。
+  // 这里要求已知二进制后缀显式 binary —— 加新资源类型时顺手补一行，比事后查出「下载的图打不开」便宜。
+  if (fs.existsSync(ga)) {
+    const gaBody = fs.readFileSync(ga, 'utf8');
+    const binNeed = ['png', 'zip', 'db'];
+    const binLost = binNeed.filter((e) => !new RegExp(`\\*\\.${e}\\s+binary`, "i").test(gaBody));
+    if (binLost.length) problems.push(`.gitattributes 没把二进制后缀标 binary：${binLost.join(", ")}（通配 eol 规则会把它们当文本转换，文件损坏）`);
+    else console.log('[OK] .gitattributes 把图片/压缩包/数据库标成 binary，不会被行尾规则损坏');
+  }
   if (!noBom.length && !extraBom.length) console.log(`[OK] 编码分工正确：${ps1Checked} 个 .ps1 该带 BOM 的都带了，其余文本无 BOM；发布脚本纯 LF`);
 }
 
@@ -336,6 +345,8 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       // 1.31.43：连报 5 次 push 失败，实际是链路抖动。动手推之前先 ls-remote 探一下，
       // 把「链接不通」与「推送被拒」分开，别让一次断网烧掉一整轮的重试。
       ['推送前先探远端可达', /ls-remote origin/],
+      // 1.31.46：只有预检带了网络预算，两处 push 还是裸的——断网时 push 同样能挂几分钟。
+      ['推送也带网络预算', /@netBudget -c credential\.helper=/],
             ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`update.ps1 的发布守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);
