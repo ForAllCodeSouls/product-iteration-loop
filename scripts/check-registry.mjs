@@ -170,6 +170,25 @@ if (existsSync(join(ROOT, 'README.md'))) {
     }
   }
 }
+// 10：description 有长度上限。它进的是系统提示词，每个会话都常驻；只增不减会一路膨胀，
+// 把真能用上的触发词埋进噪声里（长描述不等于触发准）。上限 700 字符，超了必须删旧词再加新词。
+// 顺带卡「没有 description 就发版」——那等于技能不会被自动调用。
+{
+  const body = readFileSync(join(ROOT, 'SKILL.md'), 'utf8');
+  const fm = body.split(/^---\s*$/m);
+  const head = fm.length > 2 ? fm[1] : '';
+  const m = head.match(/^\s*description\s*:\s*([\s\S]*?)(?:\n[a-zA-Z_-]+\s*:|$)/m);
+  if (!m || !m[1].trim()) {
+    problems.push('SKILL.md 顶部 frontmatter 没有 description：技能不会被自动调用');
+  } else {
+    const desc = m[1].replace(/\s+/gs, ' ').trim();
+    if (desc.length > 700) {
+      problems.push(`description 有 ${desc.length} 字符，超过 700 上限（它每个会话都常驻系统提示词，只增不减会变噪声）——先删旧词再加新词`);
+    } else {
+      console.log(`[OK] description 长度 ${desc.length} / 700 字符`);
+    }
+  }
+}
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {

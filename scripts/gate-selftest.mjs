@@ -216,6 +216,14 @@ addCase('触发评测集缩水', () => {
   if (cut < 0) throw new Error('造错锚点失效：trigger-eval 里没有「不触发类」段');
   fs.writeFileSync(p, src.slice(0, src.indexOf('3. ') > 0 ? src.indexOf('3. ') : cut) + '\n' + src.slice(cut));
 }, true, 'coverage');
+// 描述越写越长：它每个会话都常驻系统提示词，只增不减会变噪声，守护必须报。
+addCase('description 超过长度上限', () => {
+  const p = path.join(tmp, 'SKILL.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace(/^description: /m, 'description: ' + 'x'.repeat(220));
+  if (after === src) throw new Error('造错锚点失效：SKILL.md 顶部没有 description 行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 // 场景索引漏了一行：把某个 references 从 scene-index.md 里抹掉，守护必须报「永远没人会读到」。
 addCase('场景索引漏了一个文件', () => {
   const p = path.join(tmp, 'references', 'scene-index.md');
