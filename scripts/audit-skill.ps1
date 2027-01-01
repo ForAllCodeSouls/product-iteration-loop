@@ -6,7 +6,8 @@ param([switch]$Quick, [switch]$ListChecks)
 $checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing', 'rule-coverage')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 必检脚本清单（唯一真相：--quick 与全量都读这一份，别在两个分支各写一遍）
-  $needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs', 'scripts/check-drift.mjs','scripts/parity-check.mjs', 'scripts/check-registry.mjs')
+  # PIL-NUM: budget=40000 margin-warn=4000  （机器核对：与 gate-coverage.mjs / audit-skill.sh 必须同值）
+$needQ = @('scripts/audit-skill.ps1', 'scripts/audit-skill.sh', 'scripts/viewport-check.mjs', 'scripts/security-check.mjs', 'scripts/check-update.mjs', 'scripts/bind-project.mjs', 'scripts/suggest-track.mjs', 'scripts/check-charter-refs.mjs', 'scripts/contrast.mjs', 'scripts/gate-selftest.mjs', 'scripts/gate-coverage.mjs', 'scripts/healthcheck.mjs', 'scripts/check-drift.mjs','scripts/parity-check.mjs', 'scripts/check-registry.mjs')
 # 退出码：0 全部通过；1 有不通过项
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -126,7 +127,7 @@ if ($Quick) {
   if ($unlistedQ.Count) { Write-Output ('[FAIL] references 未在分工表登记：' + ($unlistedQ -join ', ')) }
   foreach ($rq in $rcQ) { Write-Output "[FAIL] $rq" }
   if ($strayQ.Count) { Write-Output ('[FAIL] 根目录有未登记的文件：' + ($strayQ -join ', ')) }
-  if ($nQ -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $nQ) 字符（阈值 3000），先收敛再加" }
+  if ($nQ -gt 36000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $nQ) 字符（阈值 4000，与 gate-coverage 一致），先收敛再加" }
   $vjQ = Join-Path $root 'versions.json'
   if (Test-Path -LiteralPath $vjQ) {
     try {
@@ -218,7 +219,7 @@ if ($env:PIL_VERBOSE) {
 }
 
 # 8) 预算余量告警 + references 登记完整性
-if ($n -gt 37000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $n) 字符（阈值 3000），先收敛再加" }
+if ($n -gt 36000) { Write-Output "[WARN] 正文余量只剩 $(40000 - $n) 字符（阈值 4000，与 gate-coverage 一致），先收敛再加" }
 $refDir2 = Join-Path $root 'references'
 if (Test-Path -LiteralPath $refDir2) {
   foreach ($f in (Get-ChildItem -LiteralPath $refDir2 -Filter *.md)) {

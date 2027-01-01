@@ -1,3 +1,10 @@
+## 1.31.24 — 2027-01-01
+
+- `gate-coverage.mjs` 新增第 12 项：**数字型规矩三处对账**。同一份规矩（正文字符预算、余量告警阈值）在 `.sh` / `.ps1` / `.mjs` 里各写一遍，
+  谁改一处忘另两处就会出现两套口径。现在脚本里用 `PIL-NUM: key=值` 注释声明数字，本项按 key 汇总，值不一致直接 FAIL。
+- 落地即查出真漂移：`audit-skill.sh/.ps1` 的余量告警阈值是 3000（`n > 37000`），`gate-coverage.mjs` 写的是 4000。
+  已统一为 4000（审计侧改为 `n > 36000`），三处同值并由 `PIL-NUM` 钉住。
+- `gate-selftest` 新增 1 条用例（把 sh 里的 `margin-warn` 改成 3000，必须报三处不一致），`gate-cases` 24 → 25。
 ## 1.31.23 — 2027-01-01
 
 - `healthcheck.mjs` 第六步不再写死「20/20」：用例数改从 `references/gate-registry.md` 的 `- gate-cases:` 取（`gate-coverage` 已保证它等于实际用例数），读不到显示 `?`。

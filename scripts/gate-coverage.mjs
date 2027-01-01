@@ -234,11 +234,43 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
 // 字符预算余量告警：预算 40000 是上限，但等到快撞线才想起来就晚了（这轮之前只剩 3.9k）。
 // 余量掉到 4000 以下就 [WARN]，提醒该下沉段落；不 FAIL，避免正常增删字把人卡住。
 {
+  // PIL-NUM: budget=40000 margin-warn=4000  （机器核对：与 audit-skill.sh/.ps1 必须同值）
   const BUDGET = 40000;
   const chars = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8').length;
   const margin = BUDGET - chars;
   if (margin < 4000) warns.push(`SKILL.md 已用 ${chars}/${BUDGET} 字符，余量只有 ${margin} —— 该把成段细则下沉到 references 了`);
   else console.log(`[OK] 字符预算余量充足：${chars}/${BUDGET}（余 ${margin}）`);
+}
+
+// 数字型规矩三处对账：同一份规矩（字符预算、余量告警阈值……）在 .sh / .ps1 / .mjs 里各写一遍，
+// 谁改了一处忘了另两处，就会出现「.sh 说余量 3000 告警、守护说 4000」这种两套口径。
+// 做法：脚本里用 `PIL-NUM: key=值` 注释声明数字，本项按 key 汇总，值不一致直接拦。
+// 这比从文档里抠数字可靠——注释是机器可读的锚点，不是散文。
+{
+  const files = fs.readdirSync(path.join(root, 'scripts')).filter((f) => /\.(mjs|sh|ps1)$/.test(f));
+  const byKey = new Map();
+  for (const f of files) {
+    const body = fs.readFileSync(path.join(root, 'scripts', f), 'utf8');
+    for (const line of body.split('\n')) {
+      const m = line.match(/PIL-NUM:(.*)$/);
+      if (!m) continue;
+      for (const kv of m[1].matchAll(/([a-z][a-z0-9-]*)=(\d+)/g)) {
+        const [, k, v] = kv;
+        if (!byKey.has(k)) byKey.set(k, []);
+        byKey.get(k).push({ f, v: Number(v) });
+      }
+    }
+  }
+  const drift = [];
+  for (const [k, list] of byKey) {
+    const vals = [...new Set(list.map((x) => x.v))];
+    if (vals.length > 1) drift.push(`${k}：${list.map((x) => `${x.f}=${x.v}`).join(' / ')}`);
+  }
+  if (drift.length) problems.push(`同一数字规矩在不同脚本里不一致：${drift.join('；')}`);
+  else if (byKey.size) {
+    const desc = [...byKey].map(([k, l]) => `${k}=${l[0].v}（${l.length} 处）`).join('、');
+    console.log(`[OK] 数字型规矩三处同值：${desc}`);
+  } else warns.push('没有任何 PIL-NUM 数字标记，数字型规矩无法对账（预算/阈值这类值请用 PIL-NUM 声明）');
 }
 
 for (const w of warns) console.log(`[WARN] ${w}`);

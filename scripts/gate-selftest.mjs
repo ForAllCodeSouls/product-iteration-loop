@@ -224,6 +224,14 @@ addCase('经验条目缺状态字段', () => {
   if (after === src) throw new Error('造错锚点失效：lessons-gates-ui 里没有状态行');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 数字规矩打架：把 .sh 里的 margin-warn 改成别的数，守护必须报「三处不一致」。
+addCase('同一数字规矩在不同脚本里不一致', () => {
+  const p = path.join(tmp, 'scripts', 'audit-skill.sh');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace('margin-warn=4000', 'margin-warn=3000');
+  if (after === src) throw new Error('造错锚点失效：sh 里没有 margin-warn=4000 标记');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

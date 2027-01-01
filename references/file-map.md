@@ -38,7 +38,7 @@
 | `scripts/check-drift.mjs` | 内容漂移核对：拉 GitHub `main` 的 tar.gz 在内存里解析，跟本地目录逐文件比 sha256（文本按 LF 归一），列出 [DIFF] / [LOCAL-ONLY] / [REMOTE-ONLY]；只比版本号会漏掉「正文改了一侧没同步」。联网失败打 [SKIP] 退出码 0 | `healthcheck --online`、发布前后怀疑两侧不同步时 |
 | `scripts/check-registry.mjs` | 登记反向核对（6 条）：磁盘上每个 `scripts/` 与 `references/` 文件都必须在 file-map.md 里有行，file-map 里写的路径也必须真实存在（防「加了文件没登记」「删了文件留旧行」）；由 `gate-coverage` 第 10 项调用 | 加/删任何脚本或 references 后、发布前、CI |
 | `scripts/parity-check.mjs` | 两侧判定对照：把技能复制到临时目录，造 6 种已知错（版本不一致 / CHANGELOG 顶段 / 伪参数 / 纪律表坏 id / 必填脚本缺失 / 干净副本），`.sh` 与 `.ps1` 各跑一遍，要求退出码相同；缺 bash 或 PowerShell 时打 SKIP 退 0 | CI（Linux runner 两者都有）；本机与云主机各缺一侧，会 SKIP |
-| `scripts/gate-coverage.mjs` | 门禁基线守护：比对审计 [FAIL] 校验点与自检用例数、.sh 里 CR 与 heredoc 串味/粘连行，低于 `references/gate-registry.md` 基线就 FAIL——防止删校验、删用例把门禁悄悄改松 | 改完审计脚本或自检用例后、发布前、CI |
+| `scripts/gate-coverage.mjs` | 门禁基线守护（12 项）：比对审计 [FAIL] 校验点与自检用例数、.sh 里 CR 与 heredoc 串味/粘连行，低于 `references/gate-registry.md` 基线就 FAIL——防止删校验、删用例把门禁悄悄改松 | 改完审计脚本或自检用例后、发布前、CI |
 | `references/gate-registry.md` | 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 | 加/删校验点或用例时 |
 | `references/gate-chain.md` | 门禁链一页说明：五道门的分工表（拦什么 / 拦不住什么 / 误报怎么处理）、红灯先看哪一行、每条门是怎么被真实事故逼出来的 | 第一次接手门禁、或某道门亮红却不知道信哪行时 |
 | `references/rule-coverage.md` | 纪律 vs 校验对照表：每条硬规矩落到 `check:<id>` 或 `manual`（人工的必须写清为什么机器拦不住）；加规矩/加校验前必须更新 | 加或删规矩、加校验、怀疑「这条规矩其实没人查」时 |

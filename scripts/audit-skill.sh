@@ -10,6 +10,7 @@ ARG1=${1:-}
 QUIET=""
 QUICK=""
 # 必检脚本（唯一真相：--quick 与全量共用，与 .ps1 顶部的 needQ 保持一致）
+# PIL-NUM: budget=40000 margin-warn=4000  （机器核对：与 gate-coverage.mjs / audit-skill.ps1 必须同值）
 NEED_SCRIPTS='scripts/audit-skill.sh scripts/audit-skill.ps1 scripts/viewport-check.mjs scripts/security-check.mjs scripts/check-update.mjs scripts/bind-project.mjs scripts/suggest-track.mjs scripts/check-charter-refs.mjs scripts/contrast.mjs scripts/gate-selftest.mjs scripts/gate-coverage.mjs scripts/healthcheck.mjs scripts/check-drift.mjs scripts/parity-check.mjs scripts/check-registry.mjs'
 export PIL_NEED_SCRIPTS="$NEED_SCRIPTS"
 CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record doc-flags stray-root charter-landing rule-coverage"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
@@ -156,7 +157,7 @@ if os.environ.get('PIL_QUICK'):
     if not ver: print('[FAIL] 正文找不到版本行「当前版本：x.y.z」')
     if unlisted: print('[FAIL] references 未在分工表登记：' + ', '.join(unlisted))
     if stray: print('[FAIL] 根目录有未登记的文件：' + ', '.join(stray))
-    if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
+    if n > 36000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 4000，与 gate-coverage 一致），先收敛再加')
 
     os.makedirs(sd, exist_ok=True)
     io.open(sf, 'w', encoding='utf-8').write(json.dumps(
@@ -237,7 +238,7 @@ if os.environ.get('PIL_VERBOSE'):
         print(f'[INFO] 强制词「{w}」出现 {text.count(w)} 次')
 
 # 8) 预算余量告警 + references 登记完整性
-if n > 37000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 3000），先收敛再加')
+if n > 36000: print(f'[WARN] 正文余量只剩 {40000 - n} 字符（阈值 4000，与 gate-coverage 一致），先收敛再加')
 allrefs = sorted(f for f in os.listdir(os.path.join(root, 'references')) if f.endswith('.md'))
 for u in allrefs:
     if 'references/' + u not in text: fails.append(f'references/{u} 未在「本技能的文件分工」登记')
