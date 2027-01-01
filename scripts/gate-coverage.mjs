@@ -378,6 +378,26 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   }
 }
 
+// 测试分级器必须「往严了猜」：它给出的是「这轮可以少跑哪几道门」，一旦把不认识的改动判成轻量档，
+// 就等于替人做了一次「不用测」的决定，而这类误判本机跑不出红、只会让真错漏过去。
+// 钉住三处：显式清单入口、未知路径按全量、docs 里的非文本文件不按目录名放行。
+{
+  const p = path.join(root, 'scripts', 'plan-gates.mjs');
+  if (!fs.existsSync(p)) problems.push('缺 scripts/plan-gates.mjs（改什么→跑哪几道门的分级器）');
+  else {
+    const body = fs.readFileSync(p, 'utf8');
+    const need = [
+      ['能显式给改动清单', /--files/],
+      ['未知路径按全量（fail-safe）', /fail-safe: unknown path counts as tier A/],
+      ['未知路径文案', /没见过的路径，按全量算/],
+      ['docs 里的非文本文件不按目录名放行', /docs 里的非文本文件/],
+    ];
+    const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
+    if (lost.length) problems.push(`plan-gates 的兜底被拆了：缺 ${lost.join('、')}（分级器把没见过的改动判成轻量档 = 悄悄省掉测试）`);
+    else console.log('[OK] plan-gates 分级器兜底齐全：未知路径一律按全量，docs 非文本不放行');
+  }
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

@@ -371,6 +371,14 @@ addCase('update.ps1 的 push 没带网络预算', () => {
 addCase('新增二进制后缀没进 .gitattributes', () => {
   fs.writeFileSync(path.join(tmp, 'references', 'probe.wasm'), Buffer.from([0, 97, 115, 109]));
 }, true, 'coverage');
+// 分级器把没见过的路径判成轻量档（等于替人决定「这轮不用测」）必须被拦。
+addCase('plan-gates 把未知路径降级成轻量档', () => {
+  const p = path.join(tmp, 'scripts', 'plan-gates.mjs');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace("return ['A', '没见过的路径，按全量算'];", "return ['C', '看着像文档'];");
+  if (after === src) throw new Error('造错锚点失效：plan-gates 里没有未知路径兜底行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

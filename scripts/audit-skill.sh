@@ -11,7 +11,7 @@ QUIET=""
 QUICK=""
 # 必检脚本（唯一真相：--quick 与全量共用，与 .ps1 顶部的 needQ 保持一致）
 # PIL-NUM: budget=40000 margin-warn=4000  （机器核对：与 gate-coverage.mjs / audit-skill.ps1 必须同值）
-NEED_SCRIPTS='scripts/audit-skill.sh scripts/audit-skill.ps1 scripts/viewport-check.mjs scripts/security-check.mjs scripts/check-update.mjs scripts/bind-project.mjs scripts/suggest-track.mjs scripts/check-charter-refs.mjs scripts/contrast.mjs scripts/gate-selftest.mjs scripts/gate-coverage.mjs scripts/healthcheck.mjs scripts/check-drift.mjs scripts/parity-check.mjs scripts/check-registry.mjs'
+NEED_SCRIPTS='scripts/audit-skill.sh scripts/audit-skill.ps1 scripts/viewport-check.mjs scripts/security-check.mjs scripts/check-update.mjs scripts/bind-project.mjs scripts/suggest-track.mjs scripts/check-charter-refs.mjs scripts/contrast.mjs scripts/gate-selftest.mjs scripts/gate-coverage.mjs scripts/healthcheck.mjs scripts/check-drift.mjs scripts/parity-check.mjs scripts/check-registry.mjs scripts/plan-gates.mjs'
 export PIL_NEED_SCRIPTS="$NEED_SCRIPTS"
 CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record doc-flags stray-root charter-landing rule-coverage"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in

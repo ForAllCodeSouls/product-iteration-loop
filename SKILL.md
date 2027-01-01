@@ -20,6 +20,7 @@ description: 面向网页、小程序、Android/iOS、Windows/macOS/Linux 客户
 ```bash
 bash scripts/audit-skill.sh --quick                                        # Linux / macOS / 云主机
 node scripts/check-update.mjs                                              # 版本新鲜度（可选，不阻塞）
+node scripts/plan-gates.mjs                                               # 改什么→这轮最少跑哪几道门+耗时（未知路径按全量，只建议不拦人）
 node scripts/gate-selftest.mjs                                           # 发布前：造错验证审计真拦得住（约 15 秒）
 node scripts/gate-coverage.mjs                                           # 发布前：校验点/用例数没被削弱的基线守护（约 1 秒）
 node scripts/healthcheck.mjs                                             # 发布前体检：审计+守护+自检一条命令跑完，出一张表（约 1 分钟，慢可加 --quick；--online 追加版本核对与内容漂移）
@@ -88,13 +89,13 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 `SKILL.md` 只放工作流、门禁、判断标准和禁止事项；清单、案例、细则放 `references/`，按需读取。
 
 - 不知道该读哪个 references → `references/scene-index.md`（场景索引：遇到什么事读哪个文件），**开工时扫一眼**。
-- 全部文件（references/ 25 个文件含 1 个样式资产、scripts/ 15 个、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
+- 全部文件（references/ 25 个文件含 1 个样式资产、scripts/ 16 个、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 → `references/gate-registry.md`；低于基线时 `scripts/gate-coverage.mjs` 会 FAIL。
 - 五道门各自拦什么、拦不住什么、红灯先信哪一行（接手必读） → `references/gate-chain.md`。
 - 每条硬规矩是机器拦的还是只能靠人（加规矩/加校验前必看） → `references/rule-coverage.md`。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.31.48（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.31.49（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -247,6 +248,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 - **不为踏实重跑**：同一轮已跑过的全量，不因再改一句注释重跑。
 - **失败即停**：红了先修，不带红发布，也不拿「上次是绿的」放过。
 - **优先交 CI**：仓库有 GitHub Actions 时，全量挂在 `push`/`pull_request`，本地只跑受影响子集，发布前看 CI 绿即可；没有 CI 的，发布前本机跑一次全量并把结果行贴进交付。
+- **不用自己算该跑哪几道**：`node scripts/plan-gates.mjs` 按改动文件给出档位（文案 / 结构 / 全量）与该跑的命令、各步耗时；没见过的路径它一律按全量，所以拿它省步骤不会把真错漏过去。它只建议不改结论——走发布时仍按上一行的规定看全量。
 ### 每步都报成本：让人能判断值不值得
 
 成本标签**只在两种情况下出现**：用户动手前要报价，或这一步是「大」量级需要他决定是否继续。其余轮次一律不写成本行——尤其不许在交付末尾追加「本轮花了 X 分钟 Y 万 token，其中 Z 花在某某环节」这类复盘，用户不要这种账。要写也只写一行 `[量级]`，不解释内部原因。
