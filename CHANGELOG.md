@@ -1,3 +1,9 @@
+## 1.31.48 — 2027-01-02
+- 二进制后缀的守护从「固定白名单」改成「扫仓库里真实存在的」。原白名单只有 png/zip/db，加个 `.wasm`、`.7z` 会被 `* text=auto eol=lf` 当文本做行尾转换而损坏文件。
+- 第一版扫描按后缀名排除文本，结果把 `scripts/vp-fixtures/insecure-site/` 里的 `.env`、`.map`、`.php` 误判成二进制（它们都是纯文本 fixture）——踩到「用文件名猜内容」的老毛病。改成看内容：含 NUL 字节、或整文件不是合法 UTF-8 才算二进制。
+- 第二版还有个 bug：在 8 KB 处截断再解码，截在多字节字符中间会误判成非法 UTF-8，把纯文本 `.md` 当成二进制。改成整文件解码（文件都很小）。这条已写进代码注释，免得下次又「省那一点内存」。
+- 现在的结果：仓库里真实检测到 1 种二进制后缀，`.gitattributes` 已覆盖。造错验证：往 `references/` 塞一个带 NUL 的 `probe.wasm` → 报「没把仓库里真实存在的二进制后缀标 binary：wasm」。
+- `gate-selftest` 加用例「新增二进制后缀没进 .gitattributes」，用例数 42→43；`gate-cases` 同步。
 ## 1.31.47 — 2027-01-02
 - 两处 `git push` 也带上网络预算（`@netBudget`：低速 1000 B/s、连续 15 s 判死）。上一版只给 `ls-remote` 预检加了预算，push 还是裸的——断网时它照样能挂几分钟，等于预检白做。门禁加锚点「推送也带网络预算」（`@netBudget -c credential.helper=`），删掉即 FAIL。
 - `.gitattributes` 补二进制规则（png/jpg/gif/ico/webp/zip/gz/pdf/db 显式 `binary`）。上一版只写 `* text=auto eol=lf`，通配规则会把图片和压缩包当文本做行尾转换——真加载一张 png 就会坏。`gate-coverage` 现在要求 png/zip/db 三类必须显式 binary，造错验证：删掉所有 binary 行 → 报「没把二进制后缀标 binary」。

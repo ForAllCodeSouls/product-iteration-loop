@@ -367,6 +367,10 @@ addCase('update.ps1 的 push 没带网络预算', () => {
   if (after === src) throw new Error('造错锚点失效：update.ps1 里没有带预算的 push 行');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 仓库里新加了二进制文件却没人补 .gitattributes（会被当文本做行尾转换而损坏）必须被拦。
+addCase('新增二进制后缀没进 .gitattributes', () => {
+  fs.writeFileSync(path.join(tmp, 'references', 'probe.wasm'), Buffer.from([0, 97, 115, 109]));
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

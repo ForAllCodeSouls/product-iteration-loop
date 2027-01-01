@@ -203,12 +203,36 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   else console.log('[OK] .gitattributes 把行尾锁成 LF（换机器检出不会被 autocrlf 改写）');
   // 只写 `* text=auto eol=lf` 不够：通配规则会连图片、压缩包一起当文本做行尾转换，直接损坏文件。
   // 这里要求已知二进制后缀显式 binary —— 加新资源类型时顺手补一行，比事后查出「下载的图打不开」便宜。
+  // 1.31.48：固定白名单会漏。改成扫仓库里真实存在的后缀——凡是文本类之外的，
+  // 都必须在 .gitattributes 里有 `*.ext binary`，以后加个 .wasm/.7z 也不会被悄悄当文本转换。
   if (fs.existsSync(ga)) {
     const gaBody = fs.readFileSync(ga, 'utf8');
-    const binNeed = ['png', 'zip', 'db'];
-    const binLost = binNeed.filter((e) => !new RegExp(`\\*\\.${e}\\s+binary`, "i").test(gaBody));
-    if (binLost.length) problems.push(`.gitattributes 没把二进制后缀标 binary：${binLost.join(", ")}（通配 eol 规则会把它们当文本转换，文件损坏）`);
-    else console.log('[OK] .gitattributes 把图片/压缩包/数据库标成 binary，不会被行尾规则损坏');
+    // 靠后缀白名单判断「哪些是二进制」会误伤：fixture 里的 .env/.map/.php 都是纯文本。
+    // 直接看内容——含 NUL 字节、或前 8 KB 不是合法 UTF-8，就算二进制，再去要求 .gitattributes 声明。
+    const seen = new Set();
+    const isBinary = (abs) => {
+      let buf;
+      try { buf = fs.readFileSync(abs); } catch { return false; }
+      // 注意：不能在 8 KB 处截断再解码——截在多字节字符中间会误判成「非法 UTF-8」，
+      // 结果把纯文本的 .md 当成二进制。整文件解码，体积都很小，代价可以忽略。
+      if (buf.subarray(0, 8192).includes(0)) return true;
+      try { new TextDecoder('utf-8', { fatal: true }).decode(buf); return false; } catch { return true; }
+    };
+    const walk = (dir) => {
+      for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (['.git', '_state', '_archive', 'node_modules'].includes(ent.name)) continue;
+        const abs = path.join(dir, ent.name);
+        if (ent.isDirectory()) { walk(abs); continue; }
+        const dot = ent.name.lastIndexOf('.');
+        if (dot < 1) continue;
+        const ext = ent.name.slice(dot + 1).toLowerCase();
+        if (isBinary(abs)) seen.add(ext);
+      }
+    };
+    walk(root);
+    const binLost = [...seen].filter((e) => !new RegExp(`\\*\\.${e}\\s+binary`, "i").test(gaBody));
+    if (binLost.length) problems.push(`.gitattributes 没把仓库里真实存在的二进制后缀标 binary：${binLost.join(", ")}（通配 eol 规则会把它们当文本转换，文件损坏）`);
+    else console.log(`[OK] .gitattributes 覆盖了仓库里 ${seen.size} 种二进制后缀，不会被行尾规则损坏`);
   }
   if (!noBom.length && !extraBom.length) console.log(`[OK] 编码分工正确：${ps1Checked} 个 .ps1 该带 BOM 的都带了，其余文本无 BOM；发布脚本纯 LF`);
 }
