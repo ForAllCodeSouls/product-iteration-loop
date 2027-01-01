@@ -1,3 +1,7 @@
+## 1.31.45 — 2027-01-01
+- 新增 `.gitattributes`（`* text=auto eol=lf`，并把 ps1/sh/mjs/md/json/css 显式锁到 LF）。原因：1.31.44 刚给发布脚本加了「必须纯 LF」的门禁，推送时 git 就警告「LF will be replaced by CRLF」——同一台机器只要重新检出，`update.ps1` 就会变成 CRLF，门禁立刻假红，而且每次 diff 整文件重写。锁在仓库里比锁在每台机器的 `core.autocrlf` 上可靠。
+- 同时把本机仓库的 `core.autocrlf=false`、`core.eol=lf` 设上（这是机器配置，不进仓库；`.gitattributes` 才是给别人用的那一份）。
+- 这条不改门禁：`gate-coverage` 的「发布脚本必须纯 LF」保留，`gitattributes` 只是让它在任何机器检出后都成立。
 ## 1.31.44 — 2027-01-01
 - 推送前先探远端：`update.ps1` 在动手推送之前跑一次 `git ls-remote origin refs/heads/<branch>`（只有几百字节，远轻于 fetch）。探不通就直接中止并说明「链接不通，推送未尝试」，不再闷头重试一整轮——上一轮就因为链路抖动连报 5 次失败，事后才知道提交根本没问题；探通了且远端已经是我们的 sha，则直接跳过这次必然 no-op 的 push。
 - 这条进门禁：`gate-coverage` 新增锚点「推送前先探远端可达」（`ls-remote origin`），删掉即 FAIL；`gate-selftest` 加用例「推送前不再探远端可达」，用例数 38→39。

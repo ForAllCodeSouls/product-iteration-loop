@@ -1,0 +1,11 @@
+# 统一行尾：仓库里就是 LF，任何机器检出都不许被 core.autocrlf 改成 CRLF。
+# 起因：1.31.44 加了「发布脚本必须纯 LF」的门禁，而 git 的 autocrlf 会在检出时把
+# update.ps1 改写成 CRLF（真实踩到：补丁后出现 238 个 CRLF）—— 不锁住的话，
+# 换一台机器检出就等于门禁必红，而且每次 diff 都是整文件重写。
+* text=auto eol=lf
+*.ps1 text eol=lf
+*.sh text eol=lf
+*.mjs text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.css text eol=lf
