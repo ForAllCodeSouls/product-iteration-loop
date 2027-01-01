@@ -1,3 +1,7 @@
+## 1.31.33 — 2027-01-01
+- 修 1.31.32 发布时暴露的真事故：github.com 当时不可达，`git push` 实际没推上去，但 `update.ps1` 只按退出码判断、结果照样去「等 CI」——等的是一个远端根本不存在的 sha，白烧 480 秒超时，最后报 `CI still running; install aborted`，把网络故障说成了 CI 慢。
+- 新增 `2a) 核对推送真的落地`：`git fetch` 后比 `HEAD` 与 `origin/<branch>`，不一致直接中止并说清「push 没到远端（网络或鉴权），什么都没装」。退出码不再被当作唯一证据。
+- `gate-coverage` 第 14 项多钉一处锚点（`push did not land`）；`gate-selftest` 加用例「删掉这行核对必须被拦」，用例数 28→29（`gate-cases` 同步）。
 ## 1.31.32 — 2027-01-01
 - `check-update.mjs` 增加「本机各副本版本对照」：一次列出 `LOCALAPPDATA` / `USERPROFILE` / 本仓库三行版本，并点名谁落后（`落后于本仓库：LOCALAPPDATA v1.31.30`）。上一轮 `healthcheck` 第七步只说「N 个文件不同」，看不出副本整份停在哪个版本。
 - 软链去重（`realpath`）：云主机 `.user_skills` 指向 `/runtime/user_skills`，别把同一目录报成两份。`--json` 输出多一个 `copies` 字段。

@@ -134,6 +134,23 @@ public class PilCred {
   }
 }
 
+# ---- 2a) prove the push actually landed ----------------------------------
+# 1.31.32 lost a push silently: github.com was unreachable, git exited non-zero,
+# yet the script went on to "wait for CI" on a sha that was never uploaded, burned
+# the full timeout and then aborted with a misleading message ("CI still running").
+# Comparing our HEAD against the remote ref is the only thing that proves it landed.
+if (-not $NoPush) {
+  $headNow = "$(git -C $RepoDir rev-parse HEAD 2>$null)".Trim()
+  git -C $RepoDir fetch origin $Branch 2>&1 | Out-Null
+  $fetchCode = $LASTEXITCODE
+  $remoteNow = "$(git -C $RepoDir rev-parse "origin/$Branch" 2>$null)".Trim()
+  if ($fetchCode -ne 0 -or $remoteNow -ne $headNow) {
+    Say ("!! push did not land: HEAD " + $headNow.Substring(0,7) + " vs origin/$Branch " + $remoteNow.Substring(0,[Math]::Min(7,$remoteNow.Length))) "Red"
+    throw "push did not reach the remote (network or auth). Nothing was installed; fix the connection and re-run."
+  }
+  Say ("    push landed: origin/$Branch = " + $remoteNow.Substring(0,7)) "Green"
+}
+
 # ---- 2b) wait for CI (default on) ----------------------------------------
 # Without this, update.ps1 pushed and immediately installed whatever it just pushed:
 # a red CI (a broken gate, a missing file) lands on the local machine as the "current" skill

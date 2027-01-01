@@ -256,6 +256,15 @@ addCase('update.ps1 不再等 CI 就安装', () => {
   if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到中止安装那行');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// update.ps1 的「推送必须落地」被拆：删掉核对那行，守护必须报出来。
+// 这一条对应 1.31.32 的真事故：github 不可达、push 失败，脚本照样等 CI 到超时。
+addCase('update.ps1 不再核对推送是否落地', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('push did not land')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到「push did not land」');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

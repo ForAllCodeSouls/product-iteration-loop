@@ -307,10 +307,13 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       ['按 head_sha 查 CI', /actions\/runs\?head_sha=/],
       ['CI 失败中止安装', /CI failed: .*install aborted/],
       ['超时需显式放行', /-AllowCITimeout/],
+      // 1.31.33：github.com 不可达时推送失败，脚本却照样去等 CI 并烧完超时，最后报「CI still running」误导。
+      // 光看 git 的退出码不够，必须比对 HEAD 与 origin/<branch>。
+      ['推送必须核对真的落地', /push did not land/],
     ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
-    if (lost.length) problems.push(`update.ps1 的 CI 守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);
-    else console.log('[OK] update.ps1 会等 CI：按 head_sha 轮询、失败中止安装、超时需显式放行');
+    if (lost.length) problems.push(`update.ps1 的发布守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);
+    else console.log('[OK] update.ps1 会等 CI 且核对推送落地：按 head_sha 轮询、失败中止、超时需显式放行');
   }
 }
 
