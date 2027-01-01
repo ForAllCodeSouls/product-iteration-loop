@@ -170,9 +170,16 @@ if (-not $SkipAudit) {
   $aud = Join-Path $Target "scripts\audit-skill.ps1"
   if (Test-Path -LiteralPath $aud) {
     Say "==> audit" "Cyan"
+    # A fresh install always has a stale _state\health.json (this machine never health-checked the
+    # new version yet), so a plain audit printed FAIL right after every install -- a false alarm that
+    # trains people to ignore the audit. Tell the audit we just installed: it downgrades that single
+    # check to WARN, and we point at the command that actually records it.
+    $env:PIL_JUST_INSTALLED = "1"
     & powershell -NoProfile -ExecutionPolicy Bypass -File $aud -Quick
+    Remove-Item Env:PIL_JUST_INSTALLED -ErrorAction SilentlyContinue
     if ($LASTEXITCODE -ne 0) { Say ("audit returned exit " + $LASTEXITCODE) "Yellow" }
   }
 }
 Say ""
 Say ("done. target: " + $Target) "Cyan"
+Say "next: node scripts/healthcheck.mjs  (record this machine's health; the audit warns until then)" "DarkGray"

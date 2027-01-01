@@ -155,8 +155,11 @@ if ($NoPush -or $NoWaitCi) {
       $run = $runs.workflow_runs | Select-Object -First 1
     } catch { $run = $null }
     if (-not $run) {
-      $verdict = "unknown"
-      break
+      # Right after a push the run object does not exist yet; giving up here made the guard a no-op
+      # exactly when it mattered (first real push was "unknown -> continue -> install").
+      $lastNote = "run not created yet"
+      Start-Sleep -Seconds 10
+      continue
     }
     if ($run.status -eq "completed") {
       $verdict = if ($run.conclusion -eq "success") { "success" } else { "failure" }

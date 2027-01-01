@@ -94,7 +94,10 @@ if os.environ.get('PIL_QUICK'):
         try:
             hvq = str((json.load(io.open(hjq, encoding='utf-8')) or {}).get('version') or '')
             if hvq and hvq != ver:
-                print(f'[FAIL] 体检记录停在 v{hvq}，当前正文 v{ver} —— 改完版本还没重跑 healthcheck'); ver_bad = True
+                if os.environ.get('PIL_JUST_INSTALLED') == '1':
+                    print(f'[WARN] 刚安装完 v{ver}，体检记录还是 v{hvq} —— 请跑一次 node scripts/healthcheck.mjs')
+                else:
+                    print(f'[FAIL] 体检记录停在 v{hvq}，当前正文 v{ver} —— 改完版本还没重跑 healthcheck'); ver_bad = True
         except Exception:
             pass
     # doc-flags：正文里写的命令行参数必须真的存在于对应脚本里
@@ -293,7 +296,10 @@ if os.path.exists(hjp) and verX:
     except Exception:
         hvp = ''
     if hvp and hvp != verX:
-        fails.append(f'体检记录停在 v{hvp}，当前正文 v{verX} —— 改完版本没重跑 healthcheck')
+        if os.environ.get('PIL_JUST_INSTALLED') == '1':
+            print(f'[WARN] 刚安装完 v{verX}，体检记录还是 v{hvp} —— 请跑一次 node scripts/healthcheck.mjs')
+        else:
+            fails.append(f'体检记录停在 v{hvp}，当前正文 v{verX} —— 改完版本没重跑 healthcheck')
 flag_bad2 = []
 for dm in _re_doc.finditer(r'(scripts[\\/][\w.-]+\.(?:mjs|ps1|sh))([^\n]*)', text):
     dn = _re_doc.split(r'[\\/]', dm.group(1))[-1]

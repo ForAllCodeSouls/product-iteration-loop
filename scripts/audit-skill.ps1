@@ -74,7 +74,7 @@ if ($Quick) {
   if ((Test-Path -LiteralPath $hjQ) -and $ver) {
     try {
       $hvQ = [string](Get-Content -LiteralPath $hjQ -Raw -Encoding UTF8 | ConvertFrom-Json).version
-      if ($hvQ -and $hvQ -ne $ver) { Write-Output "[FAIL] 体检记录停在 v$hvQ，当前正文 v$ver —— 改完版本还没重跑 healthcheck"; $verBadQ = $true }
+      if ($hvQ -and $hvQ -ne $ver) { if ($env:PIL_JUST_INSTALLED -eq "1") { Write-Output "[WARN] 刚安装完 v$ver，体检记录还是 v$hvQ —— 请跑一次 node scripts/healthcheck.mjs" } else { Write-Output "[FAIL] 体检记录停在 v$hvQ，当前正文 v$ver —— 改完版本还没重跑 healthcheck"; $verBadQ = $true } }
     } catch { }
   }
   # doc-flags：正文里写的命令行参数必须真的存在于对应脚本里（文档写 --quick、脚本是 -Quick 这种最坑，
@@ -261,7 +261,7 @@ $hjP = Join-Path (Join-Path $root '_state') 'health.json'
 if ((Test-Path -LiteralPath $hjP) -and $verX) {
   $hvP = ''
   try { $hvP = [string](Get-Content -LiteralPath $hjP -Raw -Encoding UTF8 | ConvertFrom-Json).version } catch { $hvP = '' }
-  if ($hvP -and $hvP -ne $verX) { [void]$fails.Add("体检记录停在 v$hvP，当前正文 v$verX —— 改完版本没重跑 healthcheck") }
+  if ($hvP -and $hvP -ne $verX) { if ($env:PIL_JUST_INSTALLED -eq "1") { Write-Output "[WARN] 刚安装完 v$verX，体检记录还是 v$hvP —— 请跑一次 node scripts/healthcheck.mjs" } else { [void]$fails.Add("体检记录停在 v$hvP，当前正文 v$verX —— 改完版本没重跑 healthcheck") } }
 }
 # 9d) 正文里写的命令行参数必须在对应脚本里真实存在
 $flagBadP = @()
