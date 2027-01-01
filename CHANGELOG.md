@@ -1,3 +1,8 @@
+## 1.31.44 — 2027-01-01
+- 推送前先探远端：`update.ps1` 在动手推送之前跑一次 `git ls-remote origin refs/heads/<branch>`（只有几百字节，远轻于 fetch）。探不通就直接中止并说明「链接不通，推送未尝试」，不再闷头重试一整轮——上一轮就因为链路抖动连报 5 次失败，事后才知道提交根本没问题；探通了且远端已经是我们的 sha，则直接跳过这次必然 no-op 的 push。
+- 这条进门禁：`gate-coverage` 新增锚点「推送前先探远端可达」（`ls-remote origin`），删掉即 FAIL；`gate-selftest` 加用例「推送前不再探远端可达」，用例数 38→39。
+- 补一条我上一轮踩的坑：补丁把 238 个 CRLF 混进 `update.ps1`（原本全 LF），同时写进中文注释导致「含中文却无 BOM」——`gate-coverage` 的编码检查当场拦住了 BOM 那条，但行尾没人管。现在编码项追加「`install.ps1`/`update.ps1` 必须纯 LF」，并加用例「update.ps1 混进 CRLF 行尾」。造错验证：把全文换成 CRLF → 报「发布脚本必须纯 LF，这些含 CRLF：update.ps1」。
+- 顺手记下一条操作经验（已在 `gate-registry` 的改法里生效）：造错验证后**不要用 `git checkout --` 还原未提交的改动**，那会把同一次未提交的补丁一起抹掉；先 `Copy-Item` 备份再改坏，或者用 `git stash` 兜住。这一轮我又因此重打了一次 `ls-remote` 补丁。
 ## 1.31.43 — 2027-01-01
 - 推送失败不再只报「失败」：`update.ps1` 的 push 失败分支现在明说「本地提交是安全的、远端**可能已经收了**」，并给出核对命令（`git fetch origin <branch>` 后比 `HEAD` 与 `origin/<branch>`）。起因是 1.31.42 那轮 `git push` 连报 9 次 exit 128，事后 fetch 却显示远端已经是我们的 sha——只看退出码会让人重提交、白等一轮。
 - 这条也进了门禁：`gate-coverage` 新增锚点「推送失败须提示可能已落地」（`MAY already have it`），删掉就 FAIL。造错验证：把提示整行删掉 → 报「update.ps1 的发布守门被拆了：缺 推送失败须提示可能已落地」。

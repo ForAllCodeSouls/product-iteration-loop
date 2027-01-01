@@ -93,7 +93,20 @@ public class PilCred {
     Say "    credential read failed, will fall back to GCM" "Yellow"
   }
 
-  if ($b64) {
+  # 1.31.43: five failed pushes in one round turned out to be a flaky link, not a bad commit.
+  # ls-remote is a few hundred bytes and separates "link is down" from "push was rejected"
+  # before we push at all -- and spots "remote already has our commit", skipping a no-op push.
+  $headPre = (git -C $RepoDir rev-parse HEAD 2>$null).Trim()
+  $probe = git -C $RepoDir ls-remote origin ("refs/heads/" + $Branch) 2>&1
+  $probeExit = $LASTEXITCODE
+  $probeText = ($probe | Out-String).Trim()
+  if ($probeExit -ne 0) {
+    Say ("!! remote not reachable before pushing: " + $probeText.Split("`n")[-1]) "Red"
+    throw "network unreachable -- could not read origin refs, so no push was attempted. Nothing was installed; fix the link and re-run."
+  }
+  if ($headPre -and $probeText -match [regex]::Escape($headPre)) {
+    Say ("==> remote already at " + $headPre.Substring(0,7) + ", nothing to push") "Gray"
+  } elseif ($b64) {
     $out = git -C $RepoDir -c credential.helper= -c http.extraheader="AUTHORIZATION: basic $b64" push origin $Branch 2>&1
     $code = $LASTEXITCODE
   } else {

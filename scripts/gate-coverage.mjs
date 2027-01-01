@@ -186,7 +186,16 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   walkAll('.');
   if (noBom.length) problems.push(`.ps1 含中文却没有 UTF8 BOM（PowerShell 5.1 会按 GBK 读成乱码并崩）：${noBom.join(', ')}`);
   if (extraBom.length) problems.push(`不该带 BOM 的文本文件带了 BOM（.sh 会让 shebang 失效）：${extraBom.join(', ')}`);
-  if (!noBom.length && !extraBom.length) console.log(`[OK] 编码分工正确：${ps1Checked} 个 .ps1 该带 BOM 的都带了，其余文本无 BOM`);
+  // 1.31.44：update.ps1 被一次补丁混进了 238 个 CRLF（原本全 LF）。两个发布脚本刻意写成全文 ASCII + 无 BOM，
+  // 行尾也必须统一，否则每次 diff 都是整文件重写，看不出真改了什么。
+  const crInRelease = [];
+  for (const rel of ['install.ps1', 'update.ps1']) {
+    const abs = path.join(root, rel);
+    if (!fs.existsSync(abs)) continue;
+    if (fs.readFileSync(abs, 'utf8').includes('\r')) crInRelease.push(rel);
+  }
+  if (crInRelease.length) problems.push(`发布脚本必须纯 LF，这些含 CRLF：${crInRelease.join(", ")}`);
+  if (!noBom.length && !extraBom.length) console.log(`[OK] 编码分工正确：${ps1Checked} 个 .ps1 该带 BOM 的都带了，其余文本无 BOM；发布脚本纯 LF`);
 }
 
 // 注释吞命令巡检：`.sh` 里把一行命令写到行尾 `#` 注释之后，shell 只会当注释丢掉，脚本照常「跑通」，
@@ -318,7 +327,10 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       // 1.31.42 的反向事故：git push 连报 9 次 exit 128 说失败，实际远端已经是我们的 sha。
       // 光报「推送失败」会让人重提交、白等一轮；失败分支必须点名「可能已落地，先 fetch 核对」。
       ['推送失败须提示可能已落地', /MAY already have it/],
-        ];
+      // 1.31.43：连报 5 次 push 失败，实际是链路抖动。动手推之前先 ls-remote 探一下，
+      // 把「链接不通」与「推送被拒」分开，别让一次断网烧掉一整轮的重试。
+      ['推送前先探远端可达', /ls-remote origin/],
+            ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`update.ps1 的发布守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);
     else console.log('[OK] update.ps1 会等 CI 且核对推送落地：按 head_sha 轮询、失败中止、超时需显式放行');

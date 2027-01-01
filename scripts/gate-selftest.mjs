@@ -329,6 +329,22 @@ addCase('CHANGELOG 版本标题和正文粘成一行', () => {
   if (after === src) throw new Error('造错锚点失效：CHANGELOG 里没有「空行 + 版本标题」可压');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// update.ps1 推送前不再探远端（断网时又会闷头重试一整轮）必须被拦。
+addCase('update.ps1 推送前不再探远端可达', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('ls-remote origin')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到 ls-remote 预检');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// 发布脚本被混进 CRLF（每次 diff 整文件重写、看不出真改动）必须被拦。
+addCase('update.ps1 混进 CRLF 行尾', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace(/\n/g, '\r\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 没有可替换的换行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;
