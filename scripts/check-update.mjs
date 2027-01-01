@@ -63,7 +63,10 @@ if (!local) {
 function loadCache() {
   try {
     const c = JSON.parse(readFileSync(CACHE, 'utf8'));
-    if (c && c.latest && c.checkedAt && Date.now() - Date.parse(c.checkedAt) < TTL_MS) return c;
+    // 缓存必须跟「当前本地版本」绑在一起：发版后本地变成 1.31.33，而缓存里仍是发版前那次的结果
+    // （remote 1.31.20 + local 1.31.32），直接复用就会报「本地比远端新，有未发布改动」——
+    // 明明刚推上去。版本一变就作废缓存，重新联网一次。
+    if (c && c.local === local && c.latest && c.checkedAt && Date.now() - Date.parse(c.checkedAt) < TTL_MS) return c;
   } catch { /* 无缓存或损坏，忽略 */ }
   return null;
 }
