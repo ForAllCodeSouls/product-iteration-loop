@@ -189,6 +189,27 @@ if (existsSync(join(ROOT, 'README.md'))) {
     }
   }
 }
+// 11：触发词表必须与 description 对得上。词表存在的意义是「每个词都能追到一条真实原话」，
+// 但删描述里的旧词时最常忘的就是同步删表——表里留着已经不在描述里的词，下一个维护者会以为它还在生效。
+// 判定：`trigger-eval.md` 的「词表」段里每个反引号词，都必须真的出现在 description 里（大小写不敏感）。
+{
+  const tp = join(ROOT, 'references', 'trigger-eval.md');
+  if (existsSync(tp)) {
+    const tbody = readFileSync(tp, 'utf8');
+    const start = tbody.indexOf('## 词表');
+    const end = tbody.indexOf('## 触发类');
+    if (start >= 0 && end > start) {
+      const desc = (readFileSync(join(ROOT, 'SKILL.md'), 'utf8').split(/^---\s*$/m)[1] || '').toLowerCase();
+      const words = [...new Set([...tbody.slice(start, end).matchAll(/`([^`\n]+)`/g)].map((m) => m[1]))]
+        .filter((w) => !/trigger-eval|check-registry|-{2,}/.test(w));
+      const stale = words.filter((w) => !desc.includes(w.toLowerCase()));
+      if (stale.length) problems.push(`触发词表里这些词已不在 description 里（删词没同步删表）：${stale.join(', ')}`);
+      else if (words.length) console.log(`[OK] 触发词表 ${words.length} 个词全部能在 description 里找到`);
+    } else {
+      problems.push('trigger-eval.md 缺「## 词表」段：触发词必须能追到是哪条原话要求的');
+    }
+  }
+}
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {

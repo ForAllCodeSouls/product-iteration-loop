@@ -224,6 +224,14 @@ addCase('description 超过长度上限', () => {
   if (after === src) throw new Error('造错锚点失效：SKILL.md 顶部没有 description 行');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 词表留着已删的旧词：下一个维护者会以为它还在生效，守护必须报。
+addCase('触发词表与 description 脱节', () => {
+  const p = path.join(tmp, 'references', 'trigger-eval.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const anchor = '| 10 | `视口` | 1.31.40 |';
+  if (!src.includes(anchor)) throw new Error('造错锚点失效：词表里没有视口那一行');
+  fs.writeFileSync(p, src.replace(anchor, anchor + '\n| 10 | `这个词描述里没有` | 1.31.40 |'));
+}, true, 'coverage');
 // 场景索引漏了一行：把某个 references 从 scene-index.md 里抹掉，守护必须报「永远没人会读到」。
 addCase('场景索引漏了一个文件', () => {
   const p = path.join(tmp, 'references', 'scene-index.md');
