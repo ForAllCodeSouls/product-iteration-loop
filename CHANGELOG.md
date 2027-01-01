@@ -1,3 +1,9 @@
+## 1.31.20 — 2027-01-01
+
+- 新增 `references/scene-index.md`：场景索引。22 个 references 文档里，每个都必须被某一行「遇到什么事读哪个文件」引用，否则等于永远没人会读到。`SKILL.md` 分工段加了指针（开工扫一眼）。
+- `scripts/check-registry.mjs` 扩到第 4 条：扫描 scene-index 的引用覆盖（豁免自己与样式资产），并核对其里写的路径存在。
+- `gate-selftest.mjs` 第 22 条用例「场景索引漏了一个文件」；`gate-cases` 21 → 22，`gate-chain.md` 用例数同步。
+- `gate-selftest.mjs` 临时目录改 `let` 并加降级：旧目录删不掉（Windows 杀毒/索引器占用）就换一个新目录继续跑，不再把一个陈年锁死目录卡成「门禁永远跑不了」。
 ## 1.31.19 — 2027-01-01
 
 - 新增 `scripts/check-registry.mjs`：登记反向核对。以前所有跟 `file-map.md` 有关的校验方向都是反的（「清单里的东西存不存在」），于是新加脚本忘了登记、删了文件留着旧行，谁都不报。现在按磁盘扫：每个 `scripts/` 与 `references/` 文件必须在 file-map 有行，file-map 里写的路径也必须真实存在。

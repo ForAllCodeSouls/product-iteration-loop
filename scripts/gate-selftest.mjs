@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const isWin = process.platform === 'win32';
 const TMP_NAME = 'pil-gate-selftest';
-const tmp = path.join(os.tmpdir(), TMP_NAME);
+let tmp = path.join(os.tmpdir(), TMP_NAME);
 
 if (path.basename(tmp) !== TMP_NAME || !path.resolve(tmp).startsWith(path.resolve(os.tmpdir()))) {
   console.error('[FAIL] 临时目录路径不合预期，拒绝继续：' + tmp);
@@ -23,8 +23,16 @@ if (path.basename(tmp) !== TMP_NAME || !path.resolve(tmp).startsWith(path.resolv
 }
 
 function dropTmp() {
-  // Windows 上杀毒/索引器偶尔占用刚写完的文件，unlink 会 EBUSY/EPIPE，带重试再删
-  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+  // Windows 上杀毒/索引器偶尔占用刚写完的文件，unlink 会 EBUSY/EPIPE，带重试再删。
+  // 仍然删不掉就别跟它较劲：这一轮换一个新目录继续跑（旧目录留给系统清理），
+  // 免得一个陈年锁死目录把整道门禁卡成永远跑不了。
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+  } catch (e) {
+    if (!['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(e.code)) throw e;
+    console.log(`[WARN] 旧临时目录删不掉（${e.code}），换一个新目录继续：${tmp}`);
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), TMP_NAME + 'r-'));
+  }
 }
 
 function copyTree() {
@@ -187,6 +195,14 @@ addCase('sh 里命令被写进注释', () => {
 // 这条以前没人管——「加了文件没登记」是纯手工维护里最容易漏的一步。
 addCase('多了一个没登记的脚本', () => {
   fs.writeFileSync(path.join(tmp, 'scripts', 'orphan-tool.mjs'), '// 故意多出来的文件\n');
+}, true, 'coverage');
+// 场景索引漏了一行：把某个 references 从 scene-index.md 里抹掉，守护必须报「永远没人会读到」。
+addCase('场景索引漏了一个文件', () => {
+  const p = path.join(tmp, 'references', 'scene-index.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace(/\| 安全审计[^\n]*security-checklist\.md[^\n]*\n/, '');
+  if (after === src) throw new Error('造错锚点失效：scene-index 里没找到 security-checklist.md 那一行');
+  fs.writeFileSync(p, after);
 }, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 

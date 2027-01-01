@@ -23,6 +23,7 @@
 | `references/env-matrix.md` | 环境矩阵：11 个技术维度（OS / 运行时版本 / 浏览器内核 / 视口 / 网络 / 反代部署 / 编码时区 / 输入 / 权限会话 / 无障碍 / 资源）+ 10 类使用者场景，每格带炸点与验法；P0/P1/P2 分层与交付声明块模板 | 开工定覆盖范围、改样式或改部署、发版前 |
 | `references/cross-model-feedback.md` | 跨模型建议回流：`PIL-SUGGESTION` 块字段、`PIL-REMIND` 提醒块、三方分工、核验算法、维护者回填步骤 | 别的大模型提建议时；本轮要核验或落实建议时 |
 | `references/pending-suggestions.md` | 未落实建议台账（唯一清单）：`S-xxxx` 条目、状态、判定串、落实版本 | 每次调用附带核验；收到建议或落实后回填 |
+| `references/scene-index.md` | 场景索引：遇到什么事读哪个文件。22 个 references 里除自己和样式资产外，每个都必须被某一行引用（`check-registry.mjs` 硬拦），表里写的路径必须真实存在 | 每次开工先扫一眼；不知道该读哪个文件时 |
 | `references/file-map.md`（本文件） | 全部文件的分工与触发条件 | 开工时读一次 |
 | `scripts/suggest-track.mjs` | 台账工具：`--list / --check / --add / --done / --reject`；有未落地退出 10 | 第 0 步附带；收到或落实建议时 |
 | `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算与余量告警、悬空引用、references 登记完整性、经验索引一致、两侧版本一致、CHANGELOG 顶段版本、未决标记 | 改完本技能后 |
