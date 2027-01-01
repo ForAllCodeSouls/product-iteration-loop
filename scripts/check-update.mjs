@@ -21,7 +21,7 @@
  *
  * 状态值：NEWER（远端更新）/ UP_TO_DATE / LOCAL_AHEAD（本地超前，开发中）/ UNKNOWN（不可达）
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -142,13 +142,49 @@ if (remote) {
   status = 'UNKNOWN';
 }
 
-const result = { local, latest, status, source: remote ? remote.source : null, cached: fromCache, repo, at: new Date().toISOString() };
+// 本机各副本的版本（离线、不联网）：只看「版本号是否一致」不够，还得看清是**哪一份**落后。
+// 上一轮靠 healthcheck 第七步按内容比才发现副本落后，但只报「N 个文件不同」，
+// 看不出「副本整份还停在哪个版本」。这里直接把四行版本摆出来，一眼就知道该装哪份。
+function readVerAt(dir) {
+  try {
+    const p = join(dir, 'SKILL.md');
+    if (!existsSync(p)) return null;
+    return readVersion(readFileSync(p, 'utf8'));
+  } catch { return null; }
+}
+function localCopies() {
+  const out = [];
+  const push = (label, dir) => {
+    let real;
+    try { real = existsSync(dir) ? realpathSync(dir) : null; } catch { real = null; }
+    if (!real) return;
+    if (out.some((o) => o.real === real)) return; // 软链指向同一目录，别报两份
+    out.push({ label, path: dir, real, version: readVerAt(dir) });
+  };
+  const rel = join('.doubao', 'agent_mode', 'workspace', '.user_skills', 'product-iteration-loop');
+  if (process.env.LOCALAPPDATA) push('LOCALAPPDATA', join(process.env.LOCALAPPDATA, 'Doubao', 'User Data', 'Default', rel));
+  if (process.env.USERPROFILE) push('USERPROFILE', join(process.env.USERPROFILE, 'Doubao', 'User Data', 'Default', rel));
+  if (process.env.HOME) push('HOME', join(process.env.HOME, rel));
+  push('本仓库', ROOT);
+  return out.map(({ label, version }) => ({ label, version }));
+}
+
+const copies = localCopies();
+const result = { local, latest, status, source: remote ? remote.source : null, cached: fromCache, repo, copies, at: new Date().toISOString() };
 
 if (asJson) {
   console.log(JSON.stringify(result, null, 2));
 } else if (!(quiet && status !== 'NEWER')) {
   const head = `[CHECK] local v${local} | remote ${latest ? 'v' + latest : 'n/a'}${fromCache ? '（缓存）' : ''} | ${status}`;
   console.log(head);
+  if (copies.length > 1) {
+    const w = Math.max(...copies.map((c) => c.label.length));
+    const rows = copies.map((c) => `  ${c.label.padEnd(w)}  ${c.version ? 'v' + c.version : '（缺）'}`);
+    console.log('[CHECK] 版本对照（本机各副本，离线读）：');
+    for (const r of rows) console.log(r);
+    const stale = copies.filter((c) => c.version && c.version !== local);
+    if (stale.length) console.log('[NEXT]  落后于本仓库：' + stale.map((c) => `${c.label} v${c.version}`).join('、') + ' —— 用 install.ps1 装一次，或同步该副本');
+  }
   if (status === 'NEWER') {
     console.log(`[NEXT]  远端有 v${latest}，更新：powershell -ExecutionPolicy Bypass -File .\\update.ps1（仅安装用 install.ps1）`);
   } else if (status === 'UNKNOWN') {

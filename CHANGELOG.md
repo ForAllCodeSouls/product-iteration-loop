@@ -1,3 +1,8 @@
+## 1.31.32 — 2027-01-01
+- `check-update.mjs` 增加「本机各副本版本对照」：一次列出 `LOCALAPPDATA` / `USERPROFILE` / 本仓库三行版本，并点名谁落后（`落后于本仓库：LOCALAPPDATA v1.31.30`）。上一轮 `healthcheck` 第七步只说「N 个文件不同」，看不出副本整份停在哪个版本。
+- 软链去重（`realpath`）：云主机 `.user_skills` 指向 `/runtime/user_skills`，别把同一目录报成两份。`--json` 输出多一个 `copies` 字段。
+- 落地即踩一个 ESM 坑：脚本是 ESM，`require('node:fs')` 直接抛 `ReferenceError` 被自己的 try/catch 吃掉，于是「副本表」静默不打印——看着没问题，其实一行没读。改成顶层 `import { realpathSync }`。
+- 造错验证：把 LOCALAPPDATA 副本的版本行改成 1.31.30 → 表格显示 `v1.31.30` 并给出 `[NEXT] 落后于本仓库：LOCALAPPDATA v1.31.30`；还原后三行一致。
 ## 1.31.31 — 2027-01-01
 - 修副本比对「比了个假」：`.user_skills` 在云主机是个软链（指向 `/runtime/user_skills`），按字符串比路径会把同一份目录当成"第二份副本"，还报「与另外 1 份完全一致」——看着检查过，其实一个文件都没比。现按 `realpath` 去重，云主机正确显示「跳过（这台机器只有一份）」。
 - Windows 侧实测能点名两份：改仓库里的 `healthcheck.mjs` 未安装时，输出 `LOCALAPPDATA 副本 1 个文件不同` 与 `USERPROFILE 副本 1 个文件不同`。
