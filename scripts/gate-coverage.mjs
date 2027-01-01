@@ -337,6 +337,11 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       // 1.31.35：回滚快照只增不减，_archive 会一直涨。清理必须在打新快照之前跑。
       // 锚点必须是**调用**而不是函数定义：只删调用、留下 function 声明时，裸 /Invoke-Prune/ 仍会命中。
       ['_archive 自动清理（打快照前调用）', /Invoke-Prune \$arch \$KeepSnapshots/],
+      // 1.31.52：上限固定 200MB 时，剩 1GB 的盘和剩 200GB 的盘拿到同一个预算；
+      // 按 LastWriteTime 排序则把「手拷进来的旧快照」当成最新，反而剪掉真最新那份。
+      ['归档上限随磁盘剩余自适应', /Get-ArchiveCapMB/],
+      ['快照按名字里的时间戳排序', /Get-SnapshotStamp/],
+      ['剪枝结果报出实际上限与磁盘剩余', /disk free/],
     ];
     const lost = anchors.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`install.ps1 的安全网被拆了：缺 ${lost.join('、')}（半装比装失败更坑）`);

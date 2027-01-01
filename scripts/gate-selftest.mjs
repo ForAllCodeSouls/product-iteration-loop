@@ -395,6 +395,22 @@ addCase('plan-gates 自证依赖 git 清单', () => {
   if (after === src) throw new Error('造错锚点失效：plan-gates 里没有自证兜底分支');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 剪枝退回「只看修改时间」（手拷进来的旧快照会被当最新，真最新反而被剪）必须被拦。
+addCase('install.ps1 剪枝只看修改时间', () => {
+  const p = path.join(tmp, 'install.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('Get-SnapshotStamp')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：install.ps1 里没有按名字时间戳排序的调用');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// 归档上限退回固定值（剩 1GB 和剩 200GB 的盘拿同一个预算）必须被拦。
+addCase('install.ps1 归档上限改回固定值', () => {
+  const p = path.join(tmp, 'install.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('Get-ArchiveCapMB')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：install.ps1 里没有自适应上限的调用');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

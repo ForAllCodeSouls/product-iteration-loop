@@ -23,22 +23,60 @@ param(
 # ---- 0b) prune old rollback snapshots ------------------------------------
 # Every install drops a full-skill zip (~1.2 MB) into _archive and nothing ever
 # removed them, so the folder only grows. Policy: keep the newest N snapshots,
-# and if the folder is still over MaxArchiveMB, drop the oldest until it fits.
+# and if the folder is still over the cap, drop the oldest until it fits.
 # -PruneOnly + -ArchiveDir exist so this can be tested without a real install.
+
+# Cap is no longer a fixed 200 MB: a disk with 1 GB free and a disk with 200 GB
+# free should not get the same budget. Auto rule = free/50 clamped to 50..200 MB.
+# -MaxArchiveMB still wins when the caller pins it (and is clamped by auto too).
+function Get-ArchiveCapMB([string]$dir, [int]$maxMB) {
+  $auto = 200
+  $freeMB = 0
+  try {
+    $full = [System.IO.Path]::GetFullPath($dir)
+    $drive = [System.IO.DriveInfo]::new([System.IO.Path]::GetPathRoot($full))
+    $freeMB = [int]($drive.AvailableFreeSpace / 1MB)
+  } catch { $freeMB = 0 }
+  if ($freeMB -gt 0) {
+    $auto = [int]($freeMB / 50)
+    if ($auto -lt 50) { $auto = 50 }
+    if ($auto -gt 200) { $auto = 200 }
+  }
+  if ($maxMB -le 0) { return @{ cap = $auto; used = $auto; freeMB = $freeMB } }
+  $cap = $maxMB
+  if ($auto -lt $cap) { $cap = $auto }
+  return @{ cap = $cap; used = $cap; freeMB = $freeMB }
+}
+
+# Snapshot names carry the moment they were taken (pre-<ver>-yyyyMMdd-HHmmss).
+# Sorting by LastWriteTime alone means a snapshot copied in by hand (or restored
+# from a backup) looks like the newest one and the real newest gets pruned.
+function Get-SnapshotStamp([string]$name) {
+  $m = [regex]::Match($name, '(\d{8})-(\d{6})')
+  if ($m.Success) { return $m.Groups[1].Value + $m.Groups[2].Value }
+  return ""
+}
+
 function Invoke-Prune([string]$dir, [int]$keep, [int]$maxMB) {
   if (-not (Test-Path -LiteralPath $dir)) { return "" }
-  $zips = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File | Sort-Object LastWriteTime -Descending)
+  $info = Get-ArchiveCapMB $dir $maxMB
+  $capMB = $info.cap
+  $key = { param($z)
+    $s = Get-SnapshotStamp $z.Name
+    if ($s) { $s } else { $z.LastWriteTime.ToString("yyyyMMdd-HHmmss") }
+  }
+  $zips = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File | Sort-Object { & $key $_ } -Descending)
   $removed = 0
   if ($zips.Count -gt $keep) {
     foreach ($z in $zips[$keep..($zips.Count - 1)]) { Remove-Item -LiteralPath $z.FullName -Force; $removed++ }
-    $zips = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File | Sort-Object LastWriteTime -Descending)
+    $zips = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File | Sort-Object { & $key $_ } -Descending)
   }
   $sumMB = 0
   foreach ($z in $zips) { $sumMB += $z.Length / 1MB }
-  if ($zips.Count -gt 1 -and $sumMB -gt $maxMB) {
-    $oldest = @($zips | Sort-Object LastWriteTime)
+  if ($zips.Count -gt 1 -and $sumMB -gt $capMB) {
+    $oldest = @($zips | Sort-Object { & $key $_ })
     foreach ($z in $oldest) {
-      if ($sumMB -le $maxMB) { break }
+      if ($sumMB -le $capMB) { break }
       if (@(Get-ChildItem -LiteralPath $dir -Filter *.zip -File).Count -le 1) { break }
       $sumMB -= $z.Length / 1MB
       Remove-Item -LiteralPath $z.FullName -Force
@@ -46,7 +84,9 @@ function Invoke-Prune([string]$dir, [int]$keep, [int]$maxMB) {
     }
   }
   $left = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File).Count
-  return "pruned $removed snapshot(s), keep $left"
+  $note = "cap ${capMB}MB"
+  if ($info.freeMB -gt 0) { $note += " (disk free $([math]::Round($info.freeMB / 1024, 1))GB)" }
+  return "pruned $removed snapshot(s), keep $left, $note"
 }
 
 if ($PruneOnly) {
