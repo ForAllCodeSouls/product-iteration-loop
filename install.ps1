@@ -184,6 +184,18 @@ if (Test-Path -LiteralPath $oldSkill) {
   #     Copying blindly means a failed post-check leaves the user with a half-new skill;
   #     with this zip we can put the previous install back exactly as it was.
   Say ("    " + (Invoke-Prune $arch $KeepSnapshots $MaxArchiveMB)) "DarkGray"
+  # Pre-flight disk space: a snapshot plus the new copy needs a few MB; installing on a
+  # nearly full disk fails halfway and leaves a half-copied skill (worse than not installing).
+  $needMB = 24
+  $freeMB = 0
+  try {
+    $full = [System.IO.Path]::GetFullPath($Target)
+    $freeMB = [int]([System.IO.DriveInfo]::new([System.IO.Path]::GetPathRoot($full)).AvailableFreeSpace / 1MB)
+  } catch { $freeMB = 0 }
+  if ($freeMB -gt 0 -and $freeMB -lt $needMB) {
+    throw ("not enough disk space: " + $freeMB + " MB free, need ~" + $needMB + " MB -- target left untouched")
+  }
+  if ($freeMB -gt 0) { Say ("    disk ok: " + $freeMB + " MB free") "DarkGray" }
   $rollbackZip = Join-Path $arch ("pre-" + $oldVer + "-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".zip")
   $stage = Join-Path $tmp "snap"
   New-Item -ItemType Directory -Force -Path $stage | Out-Null

@@ -172,8 +172,18 @@ function localCopies() {
   return out.map(({ label, version }) => ({ label, version }));
 }
 
+// 两侧版本对照（离线）：versions.json 里 local 记本机、vm 记云主机。以前 vm 那一半
+// 只有审计会「另一侧没同步就 WARN」，平时没人看，两边差一个版本要等装错才发现。
+function crossSide() {
+  try {
+    const j = JSON.parse(readFileSync(join(ROOT, 'versions.json'), 'utf8'));
+    return { local: j.local || '', vm: j.vm || '' };
+  } catch { return null; }
+}
+
 const copies = localCopies();
-const result = { local, latest, status, source: remote ? remote.source : null, cached: fromCache, repo, copies, at: new Date().toISOString() };
+const sides = crossSide();
+const result = { local, latest, status, source: remote ? remote.source : null, cached: fromCache, repo, copies, sides, at: new Date().toISOString() };
 
 if (asJson) {
   console.log(JSON.stringify(result, null, 2));
@@ -187,6 +197,10 @@ if (asJson) {
     for (const r of rows) console.log(r);
     const stale = copies.filter((c) => c.version && c.version !== local);
     if (stale.length) console.log('[NEXT]  落后于本仓库：' + stale.map((c) => `${c.label} v${c.version}`).join('、') + ' —— 用 install.ps1 装一次，或同步该副本');
+  }
+  // 两侧（本机 / 云主机）登记版本不一致时点出来，省掉装完才发现「一侧还是旧版」
+  if (sides && sides.local && sides.vm && sides.local !== sides.vm) {
+    console.log(`[SIDES] 两侧版本不一致：本机登记 v${sides.local}，云主机登记 v${sides.vm} —— 同步落后那一侧再发布`);
   }
   if (status === 'NEWER') {
     console.log(`[NEXT]  远端有 v${latest}，更新：powershell -ExecutionPolicy Bypass -File .\\update.ps1（仅安装用 install.ps1）`);

@@ -342,6 +342,8 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       ['归档上限随磁盘剩余自适应', /Get-ArchiveCapMB/],
       ['快照按名字里的时间戳排序', /Get-SnapshotStamp/],
       ['剪枝结果报出实际上限与磁盘剩余', /disk free/],
+      // 装到快满的盘上会半路失败，留下半份技能（比没装更坑）：打快照前必须先看剩余空间。
+      ['装前检查磁盘剩余', /not enough disk space: /],
     ];
     const lost = anchors.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`install.ps1 的安全网被拆了：缺 ${lost.join('、')}（半装比装失败更坑）`);
@@ -413,6 +415,18 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
     if (probe.status !== 0) problems.push(`plan-gates --check 在脱离 git 仓库时失败（退出 ${probe.status}）：${String(probe.stdout || probe.stderr).split('\n')[0]}`);
     else console.log('[OK] plan-gates --check 脱离 git 仓库也能自证（装在无 .git 的副本里不炸）');
   }
+}
+
+// 两侧（本机/云主机）版本对照与 CI 超时上限：这两条都属于「平时没人看、出问题才发现」的兜底。
+{
+  const cu = path.join(root, 'scripts', 'check-update.mjs');
+  const body = fs.existsSync(cu) ? fs.readFileSync(cu, 'utf8') : '';
+  if (!/\[SIDES\]/.test(body)) problems.push('check-update.mjs 不再对照本机与云主机的登记版本（一侧落后只能等装错才发现）');
+  else console.log('[OK] check-update 会点出「本机 / 云主机登记版本不一致」');
+  const ci = path.join(root, '.github', 'workflows', 'ci.yml');
+  const ciBody = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8') : '';
+  if (!/timeout-minutes:/.test(ciBody)) problems.push('CI job 没有 timeout-minutes：卡住会白占默认 6 小时，而这套门禁正常只要 4-6 分钟');
+  else console.log('[OK] CI job 有超时上限，卡住会早点红而不是白占几小时');
 }
 
 for (const w of warns) console.log(`[WARN] ${w}`);

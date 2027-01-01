@@ -411,6 +411,30 @@ addCase('install.ps1 归档上限改回固定值', () => {
   if (after === src) throw new Error('造错锚点失效：install.ps1 里没有自适应上限的调用');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 装前不看磁盘剩余（快满的盘上装到一半失败、留下半份技能）必须被拦。
+addCase('install.ps1 装前不查磁盘剩余', () => {
+  const p = path.join(tmp, 'install.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('not enough disk space: ')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：install.ps1 里没有装前磁盘检查');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// 两侧版本不再对照（本机与云主机差一个版本，要等装错才发现）必须被拦。
+addCase('check-update 不再对照两侧版本', () => {
+  const p = path.join(tmp, 'scripts', 'check-update.mjs');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('[SIDES]')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：check-update 里没有两侧对照那句');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// CI 去掉超时上限（卡住白占 6 小时）必须被拦。
+addCase('CI 没有超时上限', () => {
+  const p = path.join(tmp, '.github', 'workflows', 'ci.yml');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !/timeout-minutes:/.test(l)).join('\n');
+  if (after === src) throw new Error('造错锚点失效：ci.yml 里没有 timeout-minutes');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;
