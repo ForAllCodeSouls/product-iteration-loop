@@ -12,6 +12,7 @@
 门禁自检 gate-selftest   → 拿临时副本造 20 种错，断言上面两道门真拦住（CI 里 PIL_AUDIT_IMPL=sh 与 =ps1 各跑一整套，两侧同一份预期结论）
 版本核对 check-update    → 本地 vs 远端版本号
 内容漂移 check-drift     → 本地 vs 远端逐文件字节
+副本一致（离线）          → 本机多份 user_skills 运行时副本逐文件字节（哪份被平台回滚成旧版）
 ```
 
 第五道半（只在 CI）：`node scripts/parity-check.mjs` 同一份错让 `.sh` 与 `.ps1` 各判一次，退出码必须相同——两侧各绿各的、偏差没人看得见，只有同时有 bash 与 PowerShell 的机器能证。

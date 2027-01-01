@@ -1,3 +1,8 @@
+## 1.31.29 — 2027-01-01
+- `healthcheck.mjs` 新增离线第七步「副本一致」：这台 Windows 上技能同时存在两处 `user_skills`（`%LOCALAPPDATA%\...` 与 `%USERPROFILE%\...`），加载哪份取决于平台当下从哪读；此前只有「仓库 ↔ 远端」漂移检查，副本之间谁旧了无人查，而「平台把副本回滚成旧版」是实际发生过的事故。现在逐文件（`SKILL.md`/`CHANGELOG.md`/`README.md`/`versions.json` + `references/` + `scripts/`，跳过 `_state`/`_archive`/`.git`）比对，点名哪份有几个文件不同。首次运行即抓到 LOCALAPPDATA 副本落后 3 个文件。
+- 该项与 `--online` 三项同属参考项（不改退出码）：开发中途副本必然落后于仓库，硬拦会天天假红。
+- `references/file-map.md`、`references/gate-chain.md` 补上这一步的位置与用途。
+
 ## 1.31.28 — 2027-01-01
 
 - **刚装完的审计不再假报警**：`install.ps1` 调审计时置 `PIL_JUST_INSTALLED=1`，`.sh/.ps1` 两侧的 `health-record`

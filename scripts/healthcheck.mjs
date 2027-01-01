@@ -120,6 +120,64 @@ if (online) {
   steps.push({ name: 'CI 两侧同判', code: 0, note: '跳过（加 --online 才联网）', ms: 0, hard: false, skip: true });
 }
 
+
+// 7) 同一台机器上的多份运行时副本是否一致。
+// 为什么要有：Windows 上这套技能通常同时存在于两处 user_skills（`%LOCALAPPDATA%\...` 与 `%USERPROFILE%\...`），
+// 加载哪一份取决于平台当下从哪个路径读；此前只有「仓库 ↔ 远端」的漂移检查，副本之间谁旧了没人查，
+// 而「平台把副本回滚成旧版」正是实际发生过的事故。这里按文件逐个比对，点名哪一份落后。
+{
+  const t0 = Date.now();
+  const relFiles = (() => {
+    const acc = [];
+    const walk = (dir, prefix) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (e.name === '_state' || e.name === '_archive' || e.name === '.git') continue;
+        const rel = prefix ? `${prefix}/${e.name}` : e.name;
+        if (e.isDirectory()) walk(path.join(dir, e.name), rel);
+        else acc.push(rel);
+      }
+    };
+    for (const d of ['references', 'scripts']) {
+      const p = path.join(root, d);
+      if (fs.existsSync(p)) walk(p, d);
+    }
+    for (const f of ['SKILL.md', 'CHANGELOG.md', 'versions.json', 'README.md']) {
+      if (fs.existsSync(path.join(root, f))) acc.push(f);
+    }
+    return acc;
+  })();
+  const candidates = [];
+  if (process.env.LOCALAPPDATA) candidates.push(path.join(process.env.LOCALAPPDATA, 'Doubao', 'User Data', 'Default', '.doubao', 'agent_mode', 'workspace', '.user_skills', 'product-iteration-loop'));
+  if (process.env.USERPROFILE) candidates.push(path.join(process.env.USERPROFILE, 'Doubao', 'User Data', 'Default', '.doubao', 'agent_mode', 'workspace', '.user_skills', 'product-iteration-loop'));
+  if (process.env.HOME) candidates.push(path.join(process.env.HOME, '.doubao', 'agent_mode', 'workspace', '.user_skills', 'product-iteration-loop'));
+  const self = path.resolve(root);
+  const others = [...new Set(candidates.map((p) => path.resolve(p)))].filter((p) => p !== self && fs.existsSync(p));
+  if (!others.length) {
+    steps.push({ name: '副本一致', code: 0, note: '跳过（这台机器只有一份）', ms: Date.now() - t0, hard: false, skip: true });
+  } else {
+    const notes = [];
+    for (const other of others) {
+      const stale = [];
+      for (const rel of relFiles) {
+        const b = path.join(other, rel);
+        if (!fs.existsSync(b)) stale.push(rel + '(缺)');
+        else if (fs.readFileSync(path.join(self, rel)).compare(fs.readFileSync(b)) !== 0) stale.push(rel);
+      }
+      if (stale.length) {
+        const tag = /AppData([\\/])Local/i.test(other) ? 'LOCALAPPDATA 副本' : 'USERPROFILE 副本';
+        notes.push(`${tag} ${stale.length} 个文件不同（如 ${stale.slice(0, 3).join(', ')}）`);
+      }
+    }
+    steps.push({
+      name: '副本一致',
+      code: notes.length ? 1 : 0,
+      note: notes.length ? notes.join('；') : `与另外 ${others.length} 份完全一致`,
+      ms: Date.now() - t0,
+      hard: false,
+    });
+  }
+}
+
 const mark = (s) => (s.skip ? '跳过' : s.code === 0 ? '通过' : s.hard ? '失败' : '参考');
 const width = Math.max(...steps.map((s) => s.name.length));
 
