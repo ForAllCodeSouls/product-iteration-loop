@@ -30,8 +30,13 @@ const fi = argv.indexOf('--files');
 if (fi >= 0 && argv[fi + 1]) files = argv[fi + 1].split(',').map((s) => s.trim()).filter(Boolean);
 else files = fromGit(argv.includes('--staged'));
 if (!files) {
-  console.error('[FAIL] 读不到改动清单（不是 git 仓库？），用 --files 显式给一份。');
-  process.exit(1);
+  // 自证模式不依赖改动清单：装到别处（没有 .git）时它也要能跑，
+  // 否则 CI 能验、用户手里的副本一跑就报错退出——这正是 1.31.50 装完就踩到的坑。
+  if (check) files = [];
+  else {
+    console.error('[FAIL] 读不到改动清单（不是 git 仓库？），用 --files 显式给一份。');
+    process.exit(1);
+  }
 }
 
 // 分级只看「这道门能不能发现这类错」，不看改动大小。

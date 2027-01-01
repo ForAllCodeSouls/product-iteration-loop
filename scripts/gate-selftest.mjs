@@ -387,6 +387,14 @@ addCase('CI 不再跑 plan-gates 自证', () => {
   if (after === src) throw new Error('造错锚点失效：ci.yml 里没找到 plan-gates 自证步骤');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// --check 又退回「先要改动清单」（装在没有 .git 的副本里一跑就报错退出）必须被拦。
+addCase('plan-gates 自证依赖 git 清单', () => {
+  const p = path.join(tmp, 'scripts', 'plan-gates.mjs');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace('  if (check) files = [];\n  else {', '  {');
+  if (after === src) throw new Error('造错锚点失效：plan-gates 里没有自证兜底分支');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

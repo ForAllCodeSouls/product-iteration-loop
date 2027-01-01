@@ -1,3 +1,7 @@
+## 1.31.51 — 2027-01-02
+- 修 1.31.50 装完即踩的坑：`--check` 的自证整段排在「读改动清单」之后，于是没有 `.git` 的运行时副本一跑就 `[FAIL] 读不到改动清单` 退出 1。自证不该依赖 git：现在 `--check` 拿不到清单就按空清单继续，照常跑 16 条夹具。
+- 守护补一条**行为**验证（不只是查字符串）：在系统临时目录（没有 `.git`）里真的执行一次 `plan-gates --check`，非 0 就 FAIL。造错验证：把 `if (check) files = []` 的兜底去掉 → 守护立刻报「脱离 git 仓库时失败（退出 1）」，还原即绿。
+- `gate-selftest` 用例「plan-gates 自证依赖 git 清单」，用例 45→46，基线同步。
 ## 1.31.50 — 2027-01-02
 - 分级器补上「自证」：`node scripts/plan-gates.mjs --check` 拿 16 条夹具路径断言档位——`scripts/*`、`install.ps1`、`update.ps1`、`.gitattributes`、`.github/*`、`scripts/vp-fixtures/*`、`docs/*.bin`、`tools/*.py` 必须全量档，`SKILL.md`/`versions.json`/`references/*` 最多结构档，`*.md`/`*.css` 才是文案档；任何一条不符退出 10。
 - 上一版它只「给建议」，建议被改松了本机全绿，只在真错漏过去时才疼——这是「门禁要能造出失败」这条规矩落到分级器上。

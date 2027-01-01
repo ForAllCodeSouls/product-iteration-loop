@@ -8,6 +8,7 @@
 // 只读源文件、不启动子进程，所以 Windows 上也能校验 sh 那一侧。
 // 退出码：0 正常；1 门禁被削弱或清单不一致。
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -401,6 +402,11 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
     const ci = path.join(root, '.github', 'workflows', 'ci.yml');
     const ciBody = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8') : '';
     if (!/plan-gates\.mjs --check/.test(ciBody)) problems.push('CI 没跑 plan-gates --check：分级器被改松只会在省掉测试时才疼');
+    // 行为验一次：在没有 .git 的目录里跑 --check 必须照样通过。装到别处的副本没有仓库，
+    // 上一版就是「自证跑在改动清单之后」，一到用户手里直接报错退出（1.31.50 装完即踩到）。
+    const probe = spawnSync(process.execPath, [p, '--check'], { cwd: os.tmpdir(), encoding: 'utf8' });
+    if (probe.status !== 0) problems.push(`plan-gates --check 在脱离 git 仓库时失败（退出 ${probe.status}）：${String(probe.stdout || probe.stderr).split('\n')[0]}`);
+    else console.log('[OK] plan-gates --check 脱离 git 仓库也能自证（装在无 .git 的副本里不炸）');
   }
 }
 
