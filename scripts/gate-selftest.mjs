@@ -162,7 +162,11 @@ addCase('两份脚本都删一条校验，登记表没改', () => {
   fs.writeFileSync(ps, fs.readFileSync(ps, 'utf8').replace("'stray-root', ", ''), 'utf8');
 }, true, 'coverage');
 addCase('SKILL.md 涨过字符预算', () => {
-  fs.appendFileSync(path.join(tmp, 'SKILL.md'), '\n' + '超预算'.repeat(2000) + '\n');
+  // 按当前长度算差值，不写死填充量：正文瘦身后固定填充会涨不到 40000，用例就假通过
+  const p = path.join(tmp, 'SKILL.md');
+  const cur = fs.readFileSync(p, 'utf8').length;
+  const over = Math.max(200, 40001 - cur);
+  fs.appendFileSync(p, '\n' + '超'.repeat(over) + '\n');
 }, true);
 // —— 体检单自己的用例：以前体检单即使把失败的审计当通过汇总，也没人发现
 addCase('体检单遇审计失败须报失败', () => {
@@ -200,8 +204,9 @@ addCase('多了一个没登记的脚本', () => {
 addCase('场景索引漏了一个文件', () => {
   const p = path.join(tmp, 'references', 'scene-index.md');
   const src = fs.readFileSync(p, 'utf8');
-  const after = src.replace(/\| 安全审计[^\n]*security-checklist\.md[^\n]*\n/, '');
-  if (after === src) throw new Error('造错锚点失效：scene-index 里没找到 security-checklist.md 那一行');
+  // 抹掉这个文件的**全部**出现（正文表 + 下沉附录都可能提到它），只抹一行会漏
+  const after = src.split('\n').filter((l) => !l.includes('security-checklist.md')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：scene-index 里没找到 security-checklist.md');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };

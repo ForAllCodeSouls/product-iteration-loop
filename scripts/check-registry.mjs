@@ -67,7 +67,7 @@ if (!existsSync(SCENE)) {
   // 认文件名本身即可（表里写 `ui-checklist.md` 不带 references/ 前缀也算引用）
   const unref = listDir('references').filter((f) => !SCENE_EXEMPT.has(f) && !scene.includes(f));
   if (unref.length) problems.push(`这些 references 没被场景索引引用（永远没人会读到）：${unref.join(', ')}`);
-  const sceneClaimed = [...new Set([...scene.matchAll(/`((?:scripts|references)\/[^`\s]+)`/g)].map((m) => m[1]))];
+  const sceneClaimed = [...new Set([...scene.matchAll(/`((?:scripts|references)\/[^`\s*]+)`/g)].map((m) => m[1]))];
   const sceneMissing = sceneClaimed.filter((rel) => !existsSync(join(ROOT, rel)));
   if (sceneMissing.length) problems.push(`scene-index.md 里写的文件不存在：${sceneMissing.join(', ')}`);
   if (!unref.length && !sceneMissing.length) console.log(`[OK] 场景索引覆盖 ${listDir('references').length - SCENE_EXEMPT.size}/${listDir('references').length - SCENE_EXEMPT.size} 个待索引文件，引用路径全部存在`);

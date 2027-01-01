@@ -231,6 +231,16 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   else console.log(out.split('\n').filter((l) => l.includes('[OK]')).pop() || '[OK] 登记反向核对通过');
 }
 
+// 字符预算余量告警：预算 40000 是上限，但等到快撞线才想起来就晚了（这轮之前只剩 3.9k）。
+// 余量掉到 4000 以下就 [WARN]，提醒该下沉段落；不 FAIL，避免正常增删字把人卡住。
+{
+  const BUDGET = 40000;
+  const chars = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8').length;
+  const margin = BUDGET - chars;
+  if (margin < 4000) warns.push(`SKILL.md 已用 ${chars}/${BUDGET} 字符，余量只有 ${margin} —— 该把成段细则下沉到 references 了`);
+  else console.log(`[OK] 字符预算余量充足：${chars}/${BUDGET}（余 ${margin}）`);
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

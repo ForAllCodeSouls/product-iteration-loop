@@ -23,6 +23,8 @@
 | `references/env-matrix.md` | 环境矩阵：11 个技术维度（OS / 运行时版本 / 浏览器内核 / 视口 / 网络 / 反代部署 / 编码时区 / 输入 / 权限会话 / 无障碍 / 资源）+ 10 类使用者场景，每格带炸点与验法；P0/P1/P2 分层与交付声明块模板 | 开工定覆盖范围、改样式或改部署、发版前 |
 | `references/cross-model-feedback.md` | 跨模型建议回流：`PIL-SUGGESTION` 块字段、`PIL-REMIND` 提醒块、三方分工、核验算法、维护者回填步骤 | 别的大模型提建议时；本轮要核验或落实建议时 |
 | `references/pending-suggestions.md` | 未落实建议台账（唯一清单）：`S-xxxx` 条目、状态、判定串、落实版本 | 每次调用附带核验；收到建议或落实后回填 |
+| `references/perf-security-playbook.md` | 性能、稳定性与数据安全细则（从 SKILL.md 下沉）：启动/内存/日志/并发/超时、灾备与状态恢复、日志分级与脱敏、告警分级、依赖风险、可观测性 | 做性能或稳定性排查、灾备设计、日志与告警改造时 |
+| `references/web-contract.md` | 前后端契约与可维护性细则（从 SKILL.md 下沉）：接口方法与入参校验、返回结构与错误码、状态同步、解耦与插件化、冗余抽离、国际化预留、时间时区统一 | 设计/改接口、跨页面数据同步、模块解耦时 |
 | `references/scene-index.md` | 场景索引：遇到什么事读哪个文件。22 个 references 里除自己和样式资产外，每个都必须被某一行引用（`check-registry.mjs` 硬拦），表里写的路径必须真实存在 | 每次开工先扫一眼；不知道该读哪个文件时 |
 | `references/file-map.md`（本文件） | 全部文件的分工与触发条件 | 开工时读一次 |
 | `scripts/suggest-track.mjs` | 台账工具：`--list / --check / --add / --done / --reject`；有未落地退出 10 | 第 0 步附带；收到或落实建议时 |
