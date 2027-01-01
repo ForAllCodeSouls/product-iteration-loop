@@ -1,3 +1,14 @@
+## 1.31.26 — 2027-01-01
+
+- **`install.ps1` 加装三层安全网**（此前是「先删旧目录、再拷新文件」，任何一步失败就留下半装状态）：
+  1. **pre-flight**：解压后先验包完整性（13 个必需文件 + scripts >= 15 / references >= 20），不完整就中止，**目标目录一个文件都不动**。
+  2. **回滚快照**：覆盖前把现有 `SKILL.md`/`CHANGELOG.md`/`versions.json`/`README.md`/`references`/`scripts` 打成 `_archive/pre-<旧版本>-<时间>.zip`。
+  3. **post-check**：装完再核一遍必需文件 / 计数 / 版本，不一致就用快照整体还原并报错退出。
+- 落地即抓到真 bug：原脚本的拷贝清单**只有 SKILL.md 与 CHANGELOG.md**，`versions.json` 和 `README.md` 从来没被更新过 ——
+  装完版本号仍是旧的、README 停在旧内容，而这正是 1.31.25 修 README 时想解决的同一个坑。已把两项补进拷贝清单。
+- 实测：装到临时目录 → `post-check ok`；重复安装 → 生成 `_archive/pre-1.31.25-*.zip` 快照后仍 `post-check ok`。
+- `gate-coverage` 新增第 13 项：`install.ps1` 的 pre-flight / 回滚快照 / post-check 三处锚点与拷贝清单必须同时在（防安全网被悄悄拆掉）。
+  `gate-selftest` 新增 1 条用例（删掉回滚段必须拦），`gate-cases` 26 → 27。
 ## 1.31.25 — 2027-01-01
 
 - **重写 `README.md`**：原文件停留在 v1.13.0，`references/` 只列了 11 个（现 25）、`scripts/` 只列了 9 个（现 15），快速开始里没有 gate/healthcheck 四连，安装段还有一处断行把「references」写成了「eferences」。现在版本号、计数、命令全部对齐当前状态。

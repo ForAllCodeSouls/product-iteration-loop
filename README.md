@@ -104,7 +104,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1                      # �
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Target "<技能目录>"   # 指定目录
 ```
 
-它会从 GitHub 拉最新 main，只覆盖 `SKILL.md` / `CHANGELOG.md` / `references/` / `scripts/`，**保留本地 `_state`（巡检指针）与 `_archive`（历史备份）**，覆盖前自动备份旧版 `SKILL.md`，最后跑一遍自检。
+它会从 GitHub 拉最新 main，只覆盖 `SKILL.md` / `CHANGELOG.md` / `references/` / `scripts/`，**保留本地 `_state`（巡检指针）与 `_archive`（历史备份）**，覆盖前自动备份旧版 `SKILL.md` 并打一份整包回滚快照（`_archive/pre-*.zip`），装前先验包是否完整（缺文件直接中止、不动现有安装），装后再核一遍文件/计数/版本，不一致自动回滚。最后跑一遍自检。
 
 **手动安装**：把本目录放进 Agent 的 skills 目录。
 

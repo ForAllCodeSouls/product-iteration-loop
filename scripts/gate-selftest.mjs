@@ -240,6 +240,14 @@ addCase('README 里写死了版本号', () => {
   if (after === src) throw new Error('造错锚点失效：README 标题行没匹配');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 安装脚本安全网被拆：把 install.ps1 的回滚段删掉，守护必须报「半装比装失败更坑」。
+addCase('install.ps1 的回滚安全网被删', () => {
+  const p = path.join(tmp, 'install.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !/rollback snapshot|CreateFromDirectory|ExtractToDirectory/.test(l)).join('\n');
+  if (after === src) throw new Error('造错锚点失效：install.ps1 里没有回滚相关行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

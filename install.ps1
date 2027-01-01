@@ -66,20 +66,65 @@ if (-not (Test-Path -LiteralPath (Join-Path $src "SKILL.md"))) { throw "bad zip:
 $newVer = Get-SkillVersion (Join-Path $src "SKILL.md")
 Say "    remote version: $newVer" "Green"
 
+# 2b) pre-flight: a package that is missing pieces must never reach the target.
+#     Before this check, install deleted the old references/ and scripts/ first, so a
+#     truncated download (half a zip, a branch with a file removed) left the skill half-installed
+#     and only the audit at the end noticed. Now nothing is touched until the package is whole.
+$need = @(
+  "SKILL.md", "CHANGELOG.md", "versions.json", "README.md",
+  "references/file-map.md", "references/scene-index.md", "references/lessons-learned.md",
+  "scripts/audit-skill.sh", "scripts/audit-skill.ps1",
+  "scripts/gate-coverage.mjs", "scripts/gate-selftest.mjs",
+  "scripts/check-registry.mjs", "scripts/healthcheck.mjs"
+)
+$missing = @($need | Where-Object { -not (Test-Path -LiteralPath (Join-Path $src $_)) })
+if ($missing.Count -gt 0) {
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  throw ("bad package (incomplete download?): missing " + ($missing -join ", ") + " -- target left untouched")
+}
+$srcScripts = (Get-ChildItem (Join-Path $src "scripts") -File).Count
+$srcRefs    = (Get-ChildItem (Join-Path $src "references") -Filter *.md).Count
+if ($srcScripts -lt 15 -or $srcRefs -lt 20) {
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  throw ("bad package: only $srcScripts scripts / $srcRefs references (expected >= 15 / >= 20) -- target left untouched")
+}
+Say ("    package ok: " + $srcScripts + " scripts, " + $srcRefs + " references") "Green"
+
 # 3) prepare target, back up old version
 New-Item -ItemType Directory -Force -Path $Target | Out-Null
 $arch = Join-Path $Target "_archive"
 New-Item -ItemType Directory -Force -Path $arch | Out-Null
 $oldSkill = Join-Path $Target "SKILL.md"
+$rollbackZip = ""
 if (Test-Path -LiteralPath $oldSkill) {
   $oldVer = Get-SkillVersion $oldSkill
   $bak = Join-Path $arch ("SKILL.md.bak." + (Get-Date -Format "yyyyMMdd-HHmmss") + ".v" + $oldVer)
   Copy-Item -LiteralPath $oldSkill -Destination $bak
   Say ("    backup: _archive\" + (Split-Path $bak -Leaf)) "DarkGray"
+  # 3b) one-file rollback snapshot of everything we are about to overwrite.
+  #     Copying blindly means a failed post-check leaves the user with a half-new skill;
+  #     with this zip we can put the previous install back exactly as it was.
+  $rollbackZip = Join-Path $arch ("pre-" + $oldVer + "-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".zip")
+  $stage = Join-Path $tmp "snap"
+  New-Item -ItemType Directory -Force -Path $stage | Out-Null
+  foreach ($item in @("SKILL.md", "CHANGELOG.md", "versions.json", "README.md", "references", "scripts")) {
+    $sp = Join-Path $Target $item
+    if (Test-Path -LiteralPath $sp) { Copy-Item -LiteralPath $sp -Destination (Join-Path $stage $item) -Recurse -Force }
+  }
+  try {
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $rollbackZip)
+    Say ("    rollback snapshot: _archive\" + (Split-Path $rollbackZip -Leaf)) "DarkGray"
+  } catch {
+    $rollbackZip = ""
+    Say "    rollback snapshot failed (continuing without it)" "Yellow"
+  }
+  Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # 4) overwrite (delete then copy; keep _state and _archive)
-foreach ($f in @("SKILL.md", "CHANGELOG.md")) {
+#    versions.json is what the local-vs-vm drift check reads, and README.md is the first thing
+#    a reader opens -- both were silently left behind at the old value until post-check caught it.
+foreach ($f in @("SKILL.md", "CHANGELOG.md", "versions.json", "README.md")) {
   $p = Join-Path $Target $f
   if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
   Copy-Item -LiteralPath (Join-Path $src $f) -Destination $p
@@ -95,7 +140,30 @@ $refs    = (Get-ChildItem (Join-Path $Target "references") -Filter *.md -ErrorAc
 $scripts = (Get-ChildItem (Join-Path $Target "scripts") -File -ErrorAction SilentlyContinue).Count
 $instVer = Get-SkillVersion (Join-Path $Target "SKILL.md")
 Say ("==> installed v" + $instVer + "  (refs " + $refs + ", scripts " + $scripts + ")") "Green"
-if ($instVer -ne $newVer) { Say "WARNING: version mismatch after copy" "Yellow" }
+
+# 4b) post-check: same integrity bar as the pre-flight, measured on what actually landed.
+#     A copy that silently dropped files (locked file, disk full, AV) is worse than a failed
+#     install, because the skill will look installed until something calls a missing script.
+$bad = @($need | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Target $_)) })
+if ($scripts -lt $srcScripts -or $refs -lt $srcRefs -or $instVer -ne $newVer) {
+  $bad += @("count/version mismatch: refs $refs/$srcRefs, scripts $scripts/$srcScripts, ver '$instVer' vs '$newVer'")
+}
+if ($bad.Count -gt 0) {
+  Say ("!! post-check failed: " + ($bad -join "; ")) "Red"
+  if ($rollbackZip -and (Test-Path -LiteralPath $rollbackZip)) {
+    Say "==> rolling back to previous install" "Yellow"
+    foreach ($item in @("SKILL.md", "CHANGELOG.md", "versions.json", "README.md", "references", "scripts")) {
+      $tp = Join-Path $Target $item
+      if (Test-Path -LiteralPath $tp) { Remove-Item -LiteralPath $tp -Recurse -Force }
+    }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($rollbackZip, $Target)
+    Say ("    restored from _archive\" + (Split-Path $rollbackZip -Leaf)) "Green"
+    throw "install aborted; previous install restored"
+  }
+  throw "install aborted; no rollback snapshot, target may be incomplete (re-run install after fixing the cause)"
+}
+Say "    post-check ok (required files, counts, version)" "Green"
 
 # 5) self check
 if (-not $SkipAudit) {

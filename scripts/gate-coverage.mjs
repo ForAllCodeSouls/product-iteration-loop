@@ -273,6 +273,29 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   } else warns.push('没有任何 PIL-NUM 数字标记，数字型规矩无法对账（预算/阈值这类值请用 PIL-NUM 声明）');
 }
 
+// 安装脚本的安全网不能被悄悄拆掉：install.ps1 是对外唯一入口，它一旦「先删后拷、出错不回滚」，
+// 用户就会拿到半装好的技能（看着装上了，调某个脚本才发现缺）。三处锚点必须同时在。
+{
+  const p = path.join(root, 'install.ps1');
+  if (!fs.existsSync(p)) problems.push('缺 install.ps1（对外唯一安装入口）');
+  else {
+    const body = fs.readFileSync(p, 'utf8');
+    const anchors = [
+      ['pre-flight', /pre-flight/],
+      ['rollback snapshot', /rollback snapshot|CreateFromDirectory/],
+      ['post-check', /post-check/],
+      ['throw on bad package', /target left untouched/],
+    ];
+    const lost = anchors.filter(([, re]) => !re.test(body)).map(([n]) => n);
+    if (lost.length) problems.push(`install.ps1 的安全网被拆了：缺 ${lost.join('、')}（半装比装失败更坑）`);
+    // 拷贝清单必须含这两项：漏了它们就会留下旧版本号/旧 README（1.31.25 就是这样被抓到的）
+    if (!/\$f in @\("SKILL\.md", "CHANGELOG\.md", "versions\.json", "README\.md"\)/.test(body)) {
+      problems.push('install.ps1 的拷贝清单没含 versions.json + README.md（会留下旧版本号/旧 README）');
+    }
+    if (!lost.length) console.log('[OK] install.ps1 安全网齐全：pre-flight / 回滚快照 / post-check，拷贝清单含版本与 README');
+  }
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);
