@@ -285,6 +285,9 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       ['rollback snapshot', /rollback snapshot|CreateFromDirectory/],
       ['post-check', /post-check/],
       ['throw on bad package', /target left untouched/],
+      // 1.31.35：回滚快照只增不减，_archive 会一直涨。清理必须在打新快照之前跑。
+      // 锚点必须是**调用**而不是函数定义：只删调用、留下 function 声明时，裸 /Invoke-Prune/ 仍会命中。
+      ['_archive 自动清理（打快照前调用）', /Invoke-Prune \$arch \$KeepSnapshots/],
     ];
     const lost = anchors.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`install.ps1 的安全网被拆了：缺 ${lost.join('、')}（半装比装失败更坑）`);

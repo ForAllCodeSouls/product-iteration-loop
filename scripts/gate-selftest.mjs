@@ -265,6 +265,14 @@ addCase('update.ps1 不再核对推送是否落地', () => {
   if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到「push did not land」');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// install.ps1 的 _archive 清理被拆：删掉调用，守护必须报出来（否则快照只增不减，迟早吃满磁盘）。
+addCase('install.ps1 不再清理 _archive', () => {
+  const p = path.join(tmp, 'install.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('Invoke-Prune $arch')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：install.ps1 里没找到打快照前的清理调用');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

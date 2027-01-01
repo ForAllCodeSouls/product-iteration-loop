@@ -13,8 +13,47 @@ param(
   [string]$Repo   = "product-iteration-loop",
   [string]$Branch = "main",
   [string]$Target = "$env:LOCALAPPDATA\Doubao\User Data\Default\.doubao\agent_mode\workspace\.user_skills\product-iteration-loop",
-  [switch]$SkipAudit
+  [switch]$SkipAudit,
+  [int]$KeepSnapshots = 5,
+  [int]$MaxArchiveMB = 200,
+  [string]$ArchiveDir = "",
+  [switch]$PruneOnly
 )
+
+# ---- 0b) prune old rollback snapshots ------------------------------------
+# Every install drops a full-skill zip (~1.2 MB) into _archive and nothing ever
+# removed them, so the folder only grows. Policy: keep the newest N snapshots,
+# and if the folder is still over MaxArchiveMB, drop the oldest until it fits.
+# -PruneOnly + -ArchiveDir exist so this can be tested without a real install.
+function Invoke-Prune([string]$dir, [int]$keep, [int]$maxMB) {
+  if (-not (Test-Path -LiteralPath $dir)) { return "" }
+  $zips = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File | Sort-Object LastWriteTime -Descending)
+  $removed = 0
+  if ($zips.Count -gt $keep) {
+    foreach ($z in $zips[$keep..($zips.Count - 1)]) { Remove-Item -LiteralPath $z.FullName -Force; $removed++ }
+    $zips = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File | Sort-Object LastWriteTime -Descending)
+  }
+  $sumMB = 0
+  foreach ($z in $zips) { $sumMB += $z.Length / 1MB }
+  if ($zips.Count -gt 1 -and $sumMB -gt $maxMB) {
+    $oldest = @($zips | Sort-Object LastWriteTime)
+    foreach ($z in $oldest) {
+      if ($sumMB -le $maxMB) { break }
+      if (@(Get-ChildItem -LiteralPath $dir -Filter *.zip -File).Count -le 1) { break }
+      $sumMB -= $z.Length / 1MB
+      Remove-Item -LiteralPath $z.FullName -Force
+      $removed++
+    }
+  }
+  $left = @(Get-ChildItem -LiteralPath $dir -Filter *.zip -File).Count
+  return "pruned $removed snapshot(s), keep $left"
+}
+
+if ($PruneOnly) {
+  if (-not $ArchiveDir) { throw "-PruneOnly needs -ArchiveDir" }
+  Write-Host ("==> " + (Invoke-Prune $ArchiveDir $KeepSnapshots $MaxArchiveMB)) -ForegroundColor Green
+  exit 0
+}
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference    = "SilentlyContinue"
@@ -104,6 +143,7 @@ if (Test-Path -LiteralPath $oldSkill) {
   # 3b) one-file rollback snapshot of everything we are about to overwrite.
   #     Copying blindly means a failed post-check leaves the user with a half-new skill;
   #     with this zip we can put the previous install back exactly as it was.
+  Say ("    " + (Invoke-Prune $arch $KeepSnapshots $MaxArchiveMB)) "DarkGray"
   $rollbackZip = Join-Path $arch ("pre-" + $oldVer + "-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".zip")
   $stage = Join-Path $tmp "snap"
   New-Item -ItemType Directory -Force -Path $stage | Out-Null

@@ -1,3 +1,9 @@
+## 1.31.35 — 2027-01-01
+- `install.ps1` 每次安装往 `_archive` 丢一份整包快照（约 1.2 MB），从没有人清理，只增不减。现新增 `0b) 清理旧快照`：**只留最新 5 份**；若仍超 200 MB，按时间从旧到新删到限额；**永不删最后一份**（否则出问题就没东西可回滚）。清理在打新快照之前跑。
+- 新增 `-PruneOnly -ArchiveDir <目录>` 用于脱离真实安装自测；另加 `-KeepSnapshots` / `-MaxArchiveMB` 两个可调参数。
+- 实测三条：8 份 → `pruned 3 snapshot(s), keep 5`；`-MaxArchiveMB 0` → `pruned 4, keep 1`；无事可做 → `pruned 0, keep 1`。
+- `gate-coverage` 第 13 项加锚点（必须钉**调用行**而不是函数定义，否则只删调用、留下 `function Invoke-Prune` 也照样命中——第一版就这么漏了）；`gate-selftest` 加用例「删掉清理调用必须被拦」，用例数 29→30。
+- `install.ps1` 统一为 LF（原为 CRLF，混写会让 diff 整片飘）；仍保持纯 ASCII（非 ASCII 字节 0）。
 ## 1.31.34 — 2027-01-01
 - 修 `check-update.mjs` 的缓存误报：缓存原本只按 24h 老化，发版后仍复用「发版前那次」的结果（remote v1.31.20 / local v1.31.32），于是刚推完就报 `LOCAL_AHEAD`「本地比远端新，说明有未发布改动」。现缓存必须与当前本地版本一致才复用，版本一变即作废重新联网一次。
 - 实测：同一台机器修前 `remote v1.31.20 | LOCAL_AHEAD`，修后 `remote v1.31.33 | UP_TO_DATE`。
