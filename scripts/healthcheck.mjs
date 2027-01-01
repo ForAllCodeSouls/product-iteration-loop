@@ -98,7 +98,16 @@ if (online) {
     const okSh = side('bash') && side('bash').endsWith('|success');
     const okPs = side('pwsh') && side('pwsh').endsWith('|success');
     const done = run.status === 'completed';
-    const brief = `${okSh ? '✓' : '✗'} bash 20/20 · ${okPs ? '✓' : '✗'} pwsh 20/20（${run.head_sha.slice(0, 7)} ${run.conclusion || run.status}）`;
+    // 用例数不再写死：以前这里硬编码「20/20」，用例涨到 22、24 后数字一直骗人。
+    // 真值只有一个来源 —— gate-registry.md 的 `- gate-cases: N`（gate-coverage 已保证它等于实际用例数）。
+    const reg = path.join(root, 'references', 'gate-registry.md');
+    let nCases = 0;
+    try {
+      const m = fs.readFileSync(reg, 'utf8').match(/^- gate-cases:\s*(\d+)/m);
+      nCases = m ? Number(m[1]) : 0;
+    } catch { /* 读不到就按 0 展示，不影响判定 */ }
+    const tot = nCases ? String(nCases) : '?';
+    const brief = `${okSh ? '✓' : '✗'} bash ${tot}/${tot} · ${okPs ? '✓' : '✗'} pwsh ${tot}/${tot}（${run.head_sha.slice(0, 7)} ${run.conclusion || run.status}）`;
     steps.push({
       name: 'CI 两侧同判',
       code: done && run.conclusion === 'success' && okSh && okPs ? 0 : 1,
