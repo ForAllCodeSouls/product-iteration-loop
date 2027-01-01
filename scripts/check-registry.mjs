@@ -129,6 +129,25 @@ if (existsSync(join(ROOT, 'README.md'))) {
   if (!pinned.length && !links.length) console.log('[OK] README.md 没写死版本号，指向的文件都存在');
 }
 
+// 8：磁盘上的每个脚本都必须进「必检清单」。清单一致性（gate-coverage）只保证 .sh 与 .ps1 两份列表相同，
+// 但**新加一个脚本却忘了把它加进两份列表**时两边仍然一致 —— 于是 install.ps1 的 pre-flight 不要求它、
+// 审计也不核对它在不在，缺了这个文件要等到真正调用时才发现。方向：磁盘 → 必检清单。
+{
+  const top = listDir('scripts').filter((f) => /\.(mjs|cjs|ps1|sh)$/.test(f));
+  const read = (rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel), 'utf8') : '');
+  const ps1 = read('scripts/audit-skill.ps1');
+  const sh = read('scripts/audit-skill.sh');
+  if (!ps1 || !sh) {
+    problems.push('读不到 audit-skill.ps1 / audit-skill.sh，无法核对必检清单');
+  } else {
+    const ps1Miss = top.filter((f) => !ps1.includes(`scripts/${f}`));
+    const shMiss = top.filter((f) => !sh.includes(`scripts/${f}`));
+    if (ps1Miss.length) problems.push(`这些脚本没进 audit-skill.ps1 的必检清单：${ps1Miss.join(', ')}（新脚本必须同时加进两份列表）`);
+    if (shMiss.length) problems.push(`这些脚本没进 audit-skill.sh 的必检清单：${shMiss.join(', ')}（新脚本必须同时加进两份列表）`);
+    if (!ps1Miss.length && !shMiss.length) console.log(`[OK] 磁盘上 ${top.length} 个脚本都进了两份必检清单`);
+  }
+}
+
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {

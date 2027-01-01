@@ -200,6 +200,14 @@ addCase('sh 里命令被写进注释', () => {
 addCase('多了一个没登记的脚本', () => {
   fs.writeFileSync(path.join(tmp, 'scripts', 'orphan-tool.mjs'), '// 故意多出来的文件\n');
 }, true, 'coverage');
+// 脚本进了 file-map 却没进必检清单：file-map 登记（第 1 条）+ 清单存在性都过，守护仍必须报——
+// 因为漏掉必检清单的脚本，install 的 pre-flight 不要求它、审计也不核它在不在，缺文件要等调用时才发现。
+addCase('脚本没进必检清单', () => {
+  fs.writeFileSync(path.join(tmp, 'scripts', 'ghost-tool.mjs'), '// 登记了但没进必检清单\n');
+  const p = path.join(tmp, 'references', 'file-map.md');
+  const src = fs.readFileSync(p, 'utf8');
+  fs.writeFileSync(p, src + '\n| `scripts/ghost-tool.mjs` | 造错用 | 造错用 |\n');
+}, true, 'coverage');
 // 场景索引漏了一行：把某个 references 从 scene-index.md 里抹掉，守护必须报「永远没人会读到」。
 addCase('场景索引漏了一个文件', () => {
   const p = path.join(tmp, 'references', 'scene-index.md');

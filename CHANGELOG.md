@@ -1,4 +1,7 @@
-## 1.31.36 — 2027-01-01
+## 1.31.37 — 2027-01-01
+- `check-registry.mjs` 加第 8 条：磁盘上每个脚本都必须同时进 `audit-skill.ps1` 的 `$needQ` 与 `audit-skill.sh` 的 `NEED_SCRIPTS`。此前的「清单一致性」只比对这两份列表**彼此**相同——新加一个脚本、两份都忘加，两边依然一致，于是 install 的 pre-flight 不要求它、审计也不核它在不在，缺文件要等到真正调用那一刻才炸。
+- 造错验证：往 `scripts/` 塞一个 `_orphan-probe.mjs`（连 file-map 也不登记）→ 同时报出「没登记」「没进 ps1 清单」「没进 sh 清单」三条，删掉即恢复。
+- `gate-selftest` 加用例「脚本进了 file-map 却没进必检清单必须被拦」，用例数 31→32；`gate-cases` 同步；`file-map.md` 与 `gate-chain.md` 计数文案同步。## 1.31.36 — 2027-01-01
 - 拆开 `update.ps1` 第 2a 步的两种失败。1.31.35 发布时 git 网络时断时续，`fetch` 本身失败、`origin/main` 是旧引用恰好等于 `HEAD`，脚本却输出 `HEAD eeca478 vs origin/main eeca478` 又说 `push did not land` —— 自相矛盾，等于没报。
   - `fetch` 失败 → `cannot reach the remote: git fetch exit N (HEAD xxxxxxx)` + 提示「网络不可达，无法确认是否落地」；
   - `fetch` 成功但 `origin/<branch> ≠ HEAD` → 才报 `push did not land`（属于鉴权/被拒）。
