@@ -210,6 +210,20 @@ if (existsSync(join(ROOT, 'README.md'))) {
     }
   }
 }
+// 12：CHANGELOG 每个「## 版本 — 日期」标题必须独占一行。
+// 1.31.42 打补丁时漏了换行，6 个标题被压进上一段正文的同一行：`。              ## 1.31.41 — ...`
+// 肉眼看着还有分级，脚本却再也不能按行首 `## ` 切段落——`changelog-top` 只认第一段，后面全废。
+// 判定：全文不允许出现「行内非换行字符 + ## 版本号」；前面紧贴反引号的不算（那是文档里把错误样例原样引出来）。
+{
+  const cp = join(ROOT, 'CHANGELOG.md');
+  if (existsSync(cp)) {
+    const body = readFileSync(cp, 'utf8');
+    const glued = [...body.matchAll(/[^\r\n`]## \d+\.\d+\.\d+/g)].map((m) => m[0].slice(1, 14));
+    if (glued.length) problems.push(`CHANGELOG 有 ${glued.length} 个版本标题和正文粘在同一行（打补丁漏换行），按 ## 切段会失效：${glued.slice(0, 3).join(
+)}`);
+    else console.log('[OK] CHANGELOG 每个版本标题都独占一行');
+  }
+}
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {

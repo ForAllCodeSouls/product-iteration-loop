@@ -1,27 +1,45 @@
+## 1.31.43 — 2027-01-01
+- 推送失败不再只报「失败」：`update.ps1` 的 push 失败分支现在明说「本地提交是安全的、远端**可能已经收了**」，并给出核对命令（`git fetch origin <branch>` 后比 `HEAD` 与 `origin/<branch>`）。起因是 1.31.42 那轮 `git push` 连报 9 次 exit 128，事后 fetch 却显示远端已经是我们的 sha——只看退出码会让人重提交、白等一轮。
+- 这条也进了门禁：`gate-coverage` 新增锚点「推送失败须提示可能已落地」（`MAY already have it`），删掉就 FAIL。造错验证：把提示整行删掉 → 报「update.ps1 的发布守门被拆了：缺 推送失败须提示可能已落地」。
+- 修我上一轮自己造的格式事故：补丁漏了换行，6 个 CHANGELOG 版本标题被压进上一段正文同一行（标题前面只剩一串缩进空格）。肉眼还看得见分级，但脚本再也不能按行首 `## ` 切段，`changelog-top` 只认第一段。已全部改成独占一行。
+- `check-registry.mjs` 加第 12 条：全文不许出现「行内字符 + ## 版本号」，专门拦这种「打补丁漏换行」。造错验证：把顶段标题压进上一行 → 报「CHANGELOG 有 1 个版本标题和正文粘在同一行」。
+- `gate-selftest` 加用例「CHANGELOG 版本标题和正文粘成一行」，用例数 36→37；`gate-cases`、`file-map.md` 同步。
 ## 1.31.42 — 2027-01-01
 - `trigger-eval.md` 增加「词表」段：18 行把 `description` 里的每个触发词追到「因为哪条原话、哪个版本补的」（如 `看着办`/`别先问` ← 第 6 条 ← 1.31.40）。以后要删词，先看这张表哪个原话不再成立。
 - `check-registry.mjs` 加第 11 条：词表里反引号包着的词必须真的出现在 `description` 里（大小写不敏感）——删描述旧词却忘删表，是最容易发生的脱节，下一个人会以为那词还在生效。
 - 造错验证：表里塞一行 `不存在的词` → 报「触发词表里这些词已不在 description 里（删词没同步删表）」；删掉即恢复。当前 19 个词全部命中。
-- `gate-selftest` 加用例「触发词表与 description 脱节必须被拦」，用例数 34→35；`gate-cases`、`file-map.md`、`gate-chain.md` 同步。## 1.31.41 — 2027-01-01
+- `gate-selftest` 加用例「触发词表与 description 脱节必须被拦」，用例数 34→35；`gate-cases`、`file-map.md`、`gate-chain.md` 同步。
+
+## 1.31.41 — 2027-01-01
 - `check-registry.mjs` 加第 10 条：`description` 上限 700 字符（现在 592），并且没有 description 直接判失败（等于技能不会被自动调用）。理由：描述常驻系统提示词，只增不减会一路膨胀，把真能用上的触发词埋进噪声里；长描述不等于触发准。
 - 造错验证：往描述前塞 220 个 `x` → 报「description 有 812 字符，超过 700 上限」，删掉即恢复。
-- `gate-selftest` 加用例「description 超过长度上限必须被拦」，用例数 33→34；`gate-cases`、`file-map.md`、`gate-chain.md` 同步；`trigger-eval.md` 写明涨到上限要「删旧词再加新词」。## 1.31.40 — 2027-01-01
+- `gate-selftest` 加用例「description 超过长度上限必须被拦」，用例数 33→34；`gate-cases`、`file-map.md`、`gate-chain.md` 同步；`trigger-eval.md` 写明涨到上限要「删旧词再加新词」。
+
+## 1.31.40 — 2027-01-01
 - 按 1.31.39 的评测集实测了一遍 `description`（不靠脑内推演，逐条比对「原话里有没有词出现在描述里」），抓到两条漏唤高危项：
   - 第 6 条「你自己看着办，有问题直接改，别先问我」——这是最常用的一种说法，原描述只写「自主修 bug」，等于没写这种口吻；
   - 第 7 条「顺手把 security 那块过一遍，有没有注入或者越权」——原描述只有中文「安全」，没写 `security` / 注入 / 越权 / 批量扫描。
 - 补进 `description` 的具体触发词：自主推进（你看着办 / 别先问我 / 直接改别再问）、安全体检（注入、越权、批量扫描、security）、自研面板项目名（arca-panel / script-panel / promo_panel / hotspotd）、热点与电量、窄屏与暗色、截图与多视口验收、只修 bug 不加功能、跑门禁再发版、版本号核对。补完 10 条触发类全部有词可对，描述 636 字符。
-- `trigger-eval.md` 写明这套「零成本自查」办法：某句原话里一个描述词都对不上，就是漏唤高危项，不必真跑模型也能先筛一遍。## 1.31.39 — 2027-01-01
+- `trigger-eval.md` 写明这套「零成本自查」办法：某句原话里一个描述词都对不上，就是漏唤高危项，不必真跑模型也能先筛一遍。
+
+## 1.31.39 — 2027-01-01
 - 学 Anthropic 官方 `skill-creator` 的「description 优化」做法，新增 `references/trigger-eval.md`：20 条**真实原话**（10 条该触发、10 条不该触发）用来撞 description。触发是否发生只看 description，正文写得再全，没被触发就等于不存在——所以「该用没用起来」只能靠评测集发现，不能靠读正文。
 - 不触发类专挑近邻误触（有项目名但只是问项目叫什么、有 xlsx 但只是算环比、有面板但只是问 C 盘清理），「写个快排」这种一眼无关的不算用例。
 - `check-registry.mjs` 加第 9 条：`trigger-eval.md` 必须存在，且触发类、不触发类各至少 8 条带序号用例——评测集缩水到两三条等于没验。造错验证：截断掉「不触发类」段 → 报「只有 0 条，少于 8 条，说明不了会不会乱用」。
 - `gate-selftest` 加用例「触发评测集缩水必须被拦」，用例数 32→33；`gate-cases`、`file-map.md`、`gate-chain.md` 同步。
-- 同类项目里还看过但**没有照搬**的：`skill-optimizer` 的静态诊断、`agents-md` 的多工具入口文件、`parry` 的提示注入扫描、`agentpace` 的工时估算——要么与本技能现有门禁重复，要么解决的是别的问题，避免为「像别人」而加东西。## 1.31.38 — 2027-01-01
+- 同类项目里还看过但**没有照搬**的：`skill-optimizer` 的静态诊断、`agents-md` 的多工具入口文件、`parry` 的提示注入扫描、`agentpace` 的工时估算——要么与本技能现有门禁重复，要么解决的是别的问题，避免为「像别人」而加东西。
+
+## 1.31.38 — 2027-01-01
 - 把「少占内存」从口头要求变成硬指标。`SKILL.md` 性能章加 1.1 条：任何产物（面板、服务、脚本、客户端）先给常驻 RSS 与空闲 CPU 基线数（服务 <50 MB、桌面/移动端 <80 MB、空闲 CPU ≈0，按项目类型取并写进 `docs/architecture.md`），超基线必须 `[实测]` 说明理由；改完至少给一项指标的前后对比，只报「优化了」不算完成。
 - 列了省内存的固定手法：流式读写不整包进内存、大列表用游标/分页不 `all()`、连接与客户端复用、懒加载按需解码、空闲不轮询、任务串行可中断、日志滚动不无限追加；新增依赖先估常驻内存与包体积增量。
-- `references/perf-security-playbook.md` 新增「内存与资源：怎么量、怎么省」：Linux `ps`/`top`/`time`、Windows `Get-Process` 差值、Go `ReadMemStats`/pprof、Node `memoryUsage()`、DevTools/`dumpsys meminfo` 各怎么取样；八类常见浪费（整包读、全量 fetchall、空转轮询、每请求新建 client、日志不滚动、缓存无上限、资源预载、随手引库）及改法；交付说明的统一格式 `[实测] 常驻 RSS 38 MB → 24 MB …`。## 1.31.37 — 2027-01-01
+- `references/perf-security-playbook.md` 新增「内存与资源：怎么量、怎么省」：Linux `ps`/`top`/`time`、Windows `Get-Process` 差值、Go `ReadMemStats`/pprof、Node `memoryUsage()`、DevTools/`dumpsys meminfo` 各怎么取样；八类常见浪费（整包读、全量 fetchall、空转轮询、每请求新建 client、日志不滚动、缓存无上限、资源预载、随手引库）及改法；交付说明的统一格式 `[实测] 常驻 RSS 38 MB → 24 MB …`。
+
+## 1.31.37 — 2027-01-01
 - `check-registry.mjs` 加第 8 条：磁盘上每个脚本都必须同时进 `audit-skill.ps1` 的 `$needQ` 与 `audit-skill.sh` 的 `NEED_SCRIPTS`。此前的「清单一致性」只比对这两份列表**彼此**相同——新加一个脚本、两份都忘加，两边依然一致，于是 install 的 pre-flight 不要求它、审计也不核它在不在，缺文件要等到真正调用那一刻才炸。
 - 造错验证：往 `scripts/` 塞一个 `_orphan-probe.mjs`（连 file-map 也不登记）→ 同时报出「没登记」「没进 ps1 清单」「没进 sh 清单」三条，删掉即恢复。
-- `gate-selftest` 加用例「脚本进了 file-map 却没进必检清单必须被拦」，用例数 31→32；`gate-cases` 同步；`file-map.md` 与 `gate-chain.md` 计数文案同步。## 1.31.36 — 2027-01-01
+- `gate-selftest` 加用例「脚本进了 file-map 却没进必检清单必须被拦」，用例数 31→32；`gate-cases` 同步；`file-map.md` 与 `gate-chain.md` 计数文案同步。
+
+## 1.31.36 — 2027-01-01
 - 拆开 `update.ps1` 第 2a 步的两种失败。1.31.35 发布时 git 网络时断时续，`fetch` 本身失败、`origin/main` 是旧引用恰好等于 `HEAD`，脚本却输出 `HEAD eeca478 vs origin/main eeca478` 又说 `push did not land` —— 自相矛盾，等于没报。
   - `fetch` 失败 → `cannot reach the remote: git fetch exit N (HEAD xxxxxxx)` + 提示「网络不可达，无法确认是否落地」；
   - `fetch` 成功但 `origin/<branch> ≠ HEAD` → 才报 `push did not land`（属于鉴权/被拒）。

@@ -126,7 +126,10 @@ public class PilCred {
       $remote = git -C $RepoDir rev-parse --short "origin/$Branch" 2>$null
       Say "==> pushed after replay, origin/$Branch at $remote" "Green"
     } else {
-      throw "git push failed (exit $code)"
+      # 1.31.42 saw a "failed" push that had actually landed (exit 128, remote already at our sha).
+      # Whatever the exit code says, the local commit is safe and the remote may already have it,
+      # so tell the next reader to verify with fetch first instead of guessing or re-committing.
+      throw ("git push failed (exit " + $code + "). The commit is safe locally; the remote MAY already have it. Verify with: git -C $RepoDir fetch origin " + $Branch + "; git -C $RepoDir rev-parse HEAD origin/" + $Branch)
     }
   } else {
     $remote = git -C $RepoDir rev-parse --short "origin/$Branch" 2>$null

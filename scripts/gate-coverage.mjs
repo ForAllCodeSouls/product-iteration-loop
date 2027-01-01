@@ -315,7 +315,10 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       ['推送必须核对真的落地', /push did not land/],
       // 网络不可达与推送未落地必须分开报：合成一句时 1.31.35 出现过「HEAD x vs origin/main x 却说没落地」。
       ['网络不可达单独报', /cannot reach the remote/],
-    ];
+      // 1.31.42 的反向事故：git push 连报 9 次 exit 128 说失败，实际远端已经是我们的 sha。
+      // 光报「推送失败」会让人重提交、白等一轮；失败分支必须点名「可能已落地，先 fetch 核对」。
+      ['推送失败须提示可能已落地', /MAY already have it/],
+        ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`update.ps1 的发布守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);
     else console.log('[OK] update.ps1 会等 CI 且核对推送落地：按 head_sha 轮询、失败中止、超时需显式放行');

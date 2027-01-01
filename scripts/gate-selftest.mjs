@@ -313,6 +313,22 @@ addCase('update.ps1 把网络故障与未落地混为一谈', () => {
   if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到网络不可达那条分支');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// update.ps1 的推送失败提示被删（又变成只说失败、让人以为远端没收到）必须被拦。
+addCase('update.ps1 推送失败不再提示可能已落地', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('MAY already have it')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 里没找到已落地提示');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// CHANGELOG 的版本标题被压进上一段同一行（打补丁漏换行）必须被拦：肉眼还看得见分级，脚本却再也不能按行首切段。
+addCase('CHANGELOG 版本标题和正文粘成一行', () => {
+  const p = path.join(tmp, 'CHANGELOG.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.replace(/\n\n## (\d+\.\d+\.\d+)/, '## $1');
+  if (after === src) throw new Error('造错锚点失效：CHANGELOG 里没有「空行 + 版本标题」可压');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;
