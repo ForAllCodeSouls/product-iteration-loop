@@ -1,3 +1,7 @@
+## 1.31.30 — 2027-01-01
+- 修 1.31.29 第七步的「天天假红」：本机仓库工作区是 CRLF（`core.autocrlf=true`），而 `install.ps1` 装的是 GitHub zip 里的 LF 版本 —— 按字节比，同一份内容只因行尾不同就全报不一致，结果就是被无视。现按 `\r\n → \n` 归一后比内容（与 `check-drift` 同口径）。修前「3 个文件不同」，修后「完全一致」。
+- 造错验证过它真会拦：往另一份副本的 `references/ui-checklist.md` 追加一行 → `[参考] LOCALAPPDATA 副本 1 个文件不同（如 references/ui-checklist.md）`；还原后回到「完全一致」。
+
 ## 1.31.29 — 2027-01-01
 - `healthcheck.mjs` 新增离线第七步「副本一致」：这台 Windows 上技能同时存在两处 `user_skills`（`%LOCALAPPDATA%\...` 与 `%USERPROFILE%\...`），加载哪份取决于平台当下从哪读；此前只有「仓库 ↔ 远端」漂移检查，副本之间谁旧了无人查，而「平台把副本回滚成旧版」是实际发生过的事故。现在逐文件（`SKILL.md`/`CHANGELOG.md`/`README.md`/`versions.json` + `references/` + `scripts/`，跳过 `_state`/`_archive`/`.git`）比对，点名哪份有几个文件不同。首次运行即抓到 LOCALAPPDATA 副本落后 3 个文件。
 - 该项与 `--online` 三项同属参考项（不改退出码）：开发中途副本必然落后于仓库，硬拦会天天假红。

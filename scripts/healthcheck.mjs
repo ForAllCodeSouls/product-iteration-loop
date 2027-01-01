@@ -156,12 +156,15 @@ if (online) {
     steps.push({ name: '副本一致', code: 0, note: '跳过（这台机器只有一份）', ms: Date.now() - t0, hard: false, skip: true });
   } else {
     const notes = [];
+    // 比内容不比行尾：仓库工作区是 CRLF（core.autocrlf=true），install.ps1 装的是 GitHub zip 里的 LF 版本，
+    // 按字节比会把「同一份内容、只是换行符不同」全报成不一致 —— 那就成了天天假红、然后被无视。
+    const norm = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
     for (const other of others) {
       const stale = [];
       for (const rel of relFiles) {
         const b = path.join(other, rel);
         if (!fs.existsSync(b)) stale.push(rel + '(缺)');
-        else if (fs.readFileSync(path.join(self, rel)).compare(fs.readFileSync(b)) !== 0) stale.push(rel);
+        else if (norm(path.join(self, rel)) !== norm(b)) stale.push(rel);
       }
       if (stale.length) {
         const tag = /AppData([\\/])Local/i.test(other) ? 'LOCALAPPDATA 副本' : 'USERPROFILE 副本';
