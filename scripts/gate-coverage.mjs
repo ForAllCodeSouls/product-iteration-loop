@@ -196,6 +196,18 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
     if (fs.readFileSync(abs, 'utf8').includes('\r')) crInRelease.push(rel);
   }
   if (crInRelease.length) problems.push(`发布脚本必须纯 LF，这些含 CRLF：${crInRelease.join(", ")}`);
+  // 1.31.54：只守两个发布脚本不够——这次给 audit-skill.ps1 打补丁混进了 CRLF，
+  // 提交时 git 悄悄归一化、本机门禁全绿，别处检出又是另一份行尾。脚本目录一并守住
+  // （vp-fixtures 例外：那里故意放了带 CR 的样本，用来验证别的检查）。
+  const crElsewhere = [];
+  for (const dir of ['', 'scripts']) {
+    for (const f of fs.readdirSync(path.join(root, dir))) {
+      if (!/\.(ps1|sh|mjs)$/i.test(f)) continue;
+      const rel = dir ? dir + '/' + f : f;
+      if (fs.readFileSync(path.join(root, rel), 'utf8').includes('\r')) crElsewhere.push(rel);
+    }
+  }
+  if (crElsewhere.length) problems.push(`脚本必须纯 LF（CRLF 会在提交时被静默归一化，本机看不出差异）：${crElsewhere.join(", ")}`);
   // 1.31.45 的教训：门禁要求「发布脚本纯 LF」，但 core.autocrlf 会在检出时改成 CRLF——
   // 规则必须写进仓库（.gitattributes eol=lf），否则换台机器检出就等于门禁假红。
   const ga = path.join(root, '.gitattributes');

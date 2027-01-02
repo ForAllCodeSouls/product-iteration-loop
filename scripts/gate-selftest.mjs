@@ -459,6 +459,13 @@ addCase('update.ps1 轮询没有次数预算', () => {
   if (after === src) throw new Error('造错锚点失效：update.ps1 里没有轮询预算');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 脚本里混进 CRLF（提交时 git 静默归一化，本机与检出后不是同一份）必须被拦。
+addCase('脚本目录混进 CRLF', () => {
+  const p = path.join(tmp, 'scripts', 'check-registry.mjs');
+  const src = fs.readFileSync(p, 'utf8');
+  if (src.includes('\r')) throw new Error('造错前提失效：本就含 CR');
+  fs.writeFileSync(p, src.replace(/\n/g, '\r\n'));
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

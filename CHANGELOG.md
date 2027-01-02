@@ -1,3 +1,8 @@
+## 1.31.55 — 2027-01-02
+
+- **行尾守护扩到整个 scripts 目录**：1.31.54 给 `audit-skill.ps1` 打补丁时混进了 CRLF，提交时 git 静默归一化成 LF、本机门禁全绿全看不出差异——只守 `install.ps1`/`update.ps1` 不够。现在根目录与 `scripts/` 的 ps1/sh/mjs 一律纯 LF（`scripts/vp-fixtures/` 例外，那里故意放了带 CR 的样本）。顺手把 `audit-skill.ps1` 归一化成 LF。
+- 守护加 1 条造错用例（54 → 55）。
+
 ## 1.31.54 — 2027-01-02
 
 上一轮自列的三条待办，一次做完：
