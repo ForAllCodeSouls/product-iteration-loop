@@ -257,6 +257,31 @@ if ($bad.Count -gt 0) {
 }
 Say "    post-check ok (required files, counts, version)" "Green"
 
+# 4c) version cross-check: show the version of every copy side by side, so "it is installed
+#     but that copy is still 1.31.x" is visible right here instead of after a failed run.
+#     Sources: what we just installed, the other local copy (if any), and versions.json's vm
+#     field (what the Linux side last registered).
+$verLines = @("installed v" + $instVer)
+try {
+  $otherDir = Join-Path $env:USERPROFILE "Doubao\User Data\Default\.doubao\agent_mode\workspace\.user_skills\product-iteration-loop"
+  $otherSkill = Join-Path $otherDir "SKILL.md"
+  $same = $false
+  try { $same = ([System.IO.Path]::GetFullPath($otherDir) -eq [System.IO.Path]::GetFullPath($Target)) } catch { $same = $true }
+  if (-not $same -and (Test-Path -LiteralPath $otherSkill)) { $verLines += "sibling v" + (Get-SkillVersion $otherSkill) }
+} catch { }
+try {
+  $vj = Join-Path $Target "versions.json"
+  if (Test-Path -LiteralPath $vj) {
+    $vjVer = (Get-Content -LiteralPath $vj -Raw -Encoding UTF8 | ConvertFrom-Json).vm
+    if ($vjVer) { $verLines += "linux-registered v" + $vjVer }
+  }
+} catch { }
+Say ("    versions: " + ($verLines -join " | ")) "DarkGray"
+if ($verLines.Count -gt 1) {
+  $diff = @($verLines | Where-Object { $_ -notmatch ("v" + [regex]::Escape($instVer) + "$") })
+  if ($diff.Count) { Say ("    warning: another copy is not on v" + $instVer + " (" + ($diff -join ", ") + ") -- sync it, or the next run may use the old rules") "Yellow" }
+}
+
 # 5) self check
 if (-not $SkipAudit) {
   $aud = Join-Path $Target "scripts\audit-skill.ps1"

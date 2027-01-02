@@ -224,6 +224,28 @@ if (existsSync(join(ROOT, 'README.md'))) {
     else console.log('[OK] CHANGELOG 每个版本标题都独占一行');
   }
 }
+// 13：references 里写的 `check:<id>` 必须是审计里真实存在的校验 id。
+// rule-coverage 有自己的一条反向核对，但别的 references 也会顺手引用校验 id
+// （「这条规矩由 check:xxx 守」）——写错一个字母或改了 id 忘了跟，文档就成了假承诺。
+{
+  const ap = join(ROOT, 'scripts', 'audit-skill.ps1');
+  if (existsSync(ap)) {
+    const m = readFileSync(ap, 'utf8').match(/\$checkIds\s*=\s*@\(([\s\S]*?)\)/);
+    const ids = m ? new Set([...m[1].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1])) : null;
+    if (!ids || !ids.size) problems.push('audit-skill.ps1 里找不到 $checkIds，无法核对 check: 引用');
+    else {
+      const bad = [];
+      for (const f of readdirSync(join(ROOT, 'references')).filter((x) => x.endsWith('.md'))) {
+        const body = readFileSync(join(ROOT, 'references', f), 'utf8');
+        for (const c of new Set([...body.matchAll(/`check:([a-z0-9-]+)`/g)].map((x) => x[1]))) {
+          if (!ids.has(c)) bad.push(`${f} → check:${c}`);
+        }
+      }
+      if (bad.length) problems.push(`references 引用了不存在的校验 id：${bad.join(', ')}（改 id 要同步文档）`);
+      else console.log(`[OK] references 里的 check: 引用全部对应真实校验（${ids.size} 个 id）`);
+    }
+  }
+}
 if (!problems.length) {
   console.log(`[OK] 登记反向核对通过：scripts ${nScripts}/${nScripts}、references ${nRefs}/${nRefs} 双向都对得上（清单里 ${claimed.size} 条路径全部存在）`);
 } else {

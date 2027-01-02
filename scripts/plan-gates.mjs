@@ -72,6 +72,40 @@ function classify(f) {
   return ['A', '没见过的路径，按全量算'];
 }
 
+// 三档耗时写死就只能靠回忆，实际机器上差一倍很常见（本机 210s / 云主机 120s）。
+// 跑过一轮之后用 `--record A=92 C=6` 记下真值，存在 _state/gate-timing.json（本机产物，不进仓库），
+// 下次建议里就用实测值；没有实测就退回内置默认值。
+const TIMING_FILE = path.join(root, '_state', 'gate-timing.json');
+function loadTiming() {
+  try { return JSON.parse(fs.readFileSync(TIMING_FILE, 'utf8')) || {}; } catch { return {}; }
+}
+const ri = argv.indexOf('--record');
+if (ri >= 0 && argv[ri + 1]) {
+  const got = loadTiming();
+  for (const kv of argv[ri + 1].split(',')) {
+    const [k, v] = kv.split('=');
+    const tier = (k || '').trim().toUpperCase();
+    const sec = Number((v || '').trim());
+    if (!TIERS[tier] || !Number.isFinite(sec) || sec <= 0) {
+      console.error(`[FAIL] 记录格式不对：${kv}（用法 --record A=92,C=6）`);
+      process.exit(1);
+    }
+    got[tier] = { sec, at: new Date().toISOString() };
+  }
+  fs.mkdirSync(path.dirname(TIMING_FILE), { recursive: true });
+  fs.writeFileSync(TIMING_FILE, JSON.stringify(got, null, 2) + '\n');
+  console.log('[OK] 已记录实测耗时：' + Object.keys(got).map((k) => `${k}=${got[k].sec}s`).join(', '));
+  process.exit(0);
+}
+const measured = loadTiming();
+const isWin = process.platform === 'win32';
+const secOf = (tier) => {
+  const m = measured[tier];
+  if (m && Number.isFinite(m.sec)) return m.sec;
+  return isWin ? TIERS[tier].sec.win : TIERS[tier].sec.linux;
+};
+const secSrc = (tier) => (measured[tier] ? '实测' : '默认');
+
 const ORDER = ['C', 'B', 'A'];
 
 // --check：分级器自己也要被验，否则「把 scripts/ 判成文案档」这种改动本机全绿、只在省了测试时才疼。
@@ -132,16 +166,15 @@ const rows = files.map((f) => {
 });
 const top = rows.reduce((acc, r) => (ORDER.indexOf(r.tier) > ORDER.indexOf(acc) ? r.tier : acc), 'C');
 const t = TIERS[top];
-const isWin = process.platform === 'win32';
 
 if (json) {
-  console.log(JSON.stringify({ tier: top, name: t.name, files: rows, cmds: t.cmds, seconds: t.sec }, null, 2));
+  console.log(JSON.stringify({ tier: top, name: t.name, files: rows, cmds: t.cmds, seconds: secOf(top), secondsSource: secSrc(top) }, null, 2));
   process.exit(0);
 }
 
 console.log(`改动 ${rows.length} 个文件 → 测试档位 ${top}（${t.name}）：${t.why}`);
 for (const r of rows) console.log(`  [${r.tier}] ${r.file} — ${r.why}`);
-console.log(`\n跑这些（约 ${isWin ? t.sec.win : t.sec.linux}s）：`);
+console.log(`\n跑这些（约 ${secOf(top)}s，${secSrc(top)}）：`);
 for (const c of t.cmds) console.log('  ' + c);
-if (top !== 'A') console.log(`\n全量档约 ${isWin ? TIERS.A.sec.win : TIERS.A.sec.linux}s（外加 CI 等 3-5 分钟）。发布前一律走全量，本建议只管中间迭代。`);
+if (top !== 'A') console.log(`\n全量档约 ${secOf('A')}s（外加 CI 等 3-5 分钟）。发布前一律走全量，本建议只管中间迭代。实测过就用 node scripts/plan-gates.mjs --record A=92,C=6 记下来。`);
 if (!fs.existsSync(path.join(root, 'SKILL.md'))) console.log('\n[WARN] 不在技能根目录，命令请按实际路径调整。');

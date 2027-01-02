@@ -54,13 +54,23 @@ function copyTree() {
   }
 }
 
+// 解释器不能假设在 PATH 上：受限沙箱里 `powershell` 名字解析不到，但 exe 就在 System32。
+// 顺序：环境变量显式指定 → PATH 上的 powershell → System32 完整路径 → pwsh。
+function psExe() {
+  if (process.env.PIL_POWERSHELL) return process.env.PIL_POWERSHELL;
+  if (process.platform !== 'win32') return 'pwsh';
+  const full = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+  try { if (spawnSync('powershell', ['-NoProfile', '-Command', 'exit 0']).status === 0) return 'powershell'; } catch {}
+  try { if (spawnSync(full, ['-NoProfile', '-Command', 'exit 0']).status === 0) return full; } catch {}
+  return 'pwsh';
+}
+
 function runAudit() {
   // PIL_AUDIT_IMPL 可强制指定用哪一侧审计：CI 里对 .sh 与 .ps1 各跑一整套用例，
   // 这样「同一份错两侧结论是否相同」不用另造一套夹具，20 条用例的覆盖面直接翻倍。
   const impl = process.env.PIL_AUDIT_IMPL || (isWin ? 'ps1' : 'sh');
-  const psExe = process.platform === 'win32' ? 'powershell' : 'pwsh';
   const r = impl === 'ps1'
-    ? spawnSync(psExe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(tmp, 'scripts', 'audit-skill.ps1'), '-Quick'], { cwd: tmp, encoding: 'utf8' })
+    ? spawnSync(psExe(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(tmp, 'scripts', 'audit-skill.ps1'), '-Quick'], { cwd: tmp, encoding: 'utf8' })
     : spawnSync('bash', [path.join(tmp, 'scripts', 'audit-skill.sh'), '--quick'], { cwd: tmp, encoding: 'utf8' });
   if (r.error) return { code: 2, out: String(r.error.message) };
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
@@ -465,6 +475,38 @@ addCase('脚本目录混进 CRLF', () => {
   const src = fs.readFileSync(p, 'utf8');
   if (src.includes('\r')) throw new Error('造错前提失效：本就含 CR');
   fs.writeFileSync(p, src.replace(/\n/g, '\r\n'));
+}, true, 'coverage');
+// 分级器耗时退回写死（实测值与建议脱节，报价就不准）必须被拦。
+addCase('plan-gates 不再用实测耗时', () => {
+  const p = path.join(tmp, 'scripts', 'plan-gates.mjs');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('gate-timing.json')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：plan-gates 里没有实测耗时文件');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// references 里的 check: 引用不再核对（改 id 忘改文档，规则就成了假承诺）必须被拦。
+addCase('check-registry 不再核对 check: 引用', () => {
+  const p = path.join(tmp, 'scripts', 'check-registry.mjs');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('引用了不存在的校验 id')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：check-registry 里没有 check: 反向核对');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// 装完不打印副本版本对照（「装了但那份还是旧版」要等跑错才发现）必须被拦。
+addCase('install.ps1 装完不打版本对照', () => {
+  const p = path.join(tmp, 'install.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('versions: ')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：install.ps1 里没有版本对照行');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// 「人为行为全遍历」判据被删（又回到只看截图）必须被拦。
+addCase('SKILL 丢了人为行为全遍历判据', () => {
+  const p = path.join(tmp, 'SKILL.md');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('人为行为全遍历')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：SKILL.md 里没有人为行为全遍历判据');
+  fs.writeFileSync(p, after);
 }, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 

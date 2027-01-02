@@ -455,6 +455,33 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
   else console.log('[OK] CI job 有超时上限，卡住会早点红而不是白占几小时');
 }
 
+// 本轮新增的三处「说得清但没人验」：分级器耗时用实测、references 的 check: 引用、
+// 装完三处版本对照；再加一条「人为行为全遍历」规则必须真落到正文与参考文件上。
+{
+  const pg = path.join(root, 'scripts', 'plan-gates.mjs');
+  const pb = fs.existsSync(pg) ? fs.readFileSync(pg, 'utf8') : '';
+  if (!/--record/.test(pb) || !/gate-timing\.json/.test(pb)) problems.push('plan-gates 不能记录/使用实测耗时（三档耗时写死只会越来越不准）');
+  else console.log('[OK] plan-gates 的耗时可用 --record 记实测值，没有实测才退回默认');
+
+  const cr = path.join(root, 'scripts', 'check-registry.mjs');
+  const cb = fs.existsSync(cr) ? fs.readFileSync(cr, 'utf8') : '';
+  if (!/引用了不存在的校验 id/.test(cb)) problems.push('check-registry 不再核对 references 里的 `check:<id>` 引用（改了 id 忘跟，文档就成了假承诺）');
+  else console.log('[OK] references 里的 check: 引用会被反向核对');
+
+  const ip = path.join(root, 'install.ps1');
+  const ib = fs.existsSync(ip) ? fs.readFileSync(ip, 'utf8') : '';
+  if (!/versions: / .test(ib)) problems.push('install.ps1 装完不再打印各副本版本对照（「装了但那份还是旧版」要等跑错才发现）');
+  else console.log('[OK] install.ps1 装完打印三处版本对照');
+
+  // 人为行为全遍历：截图只能证明画对了，点得动要另验。规则必须落在正文，细则必须在参考文件里。
+  const sk = fs.existsSync(path.join(root, 'SKILL.md')) ? fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8') : '';
+  const isw = path.join(root, 'references', 'interaction-sweep.md');
+  if (!/人为行为全遍历/.test(sk)) problems.push('SKILL.md 丢了「人为行为全遍历」这条验收判据（只截图不点，等于没验交互）');
+  else if (!fs.existsSync(isw)) problems.push('缺 references/interaction-sweep.md（正文引用了但文件不在）');
+  else if (!/右键/.test(fs.readFileSync(isw, 'utf8')) || !/连点/.test(fs.readFileSync(isw, 'utf8'))) problems.push('interaction-sweep 里没有右键/连点这类必测动作');
+  else console.log('[OK] 人为行为全遍历：正文有判据、参考文件有右键/连点等动作清单');
+}
+
 for (const w of warns) console.log(`[WARN] ${w}`);
 if (problems.length) {
   for (const p of problems) console.log(`[FAIL] ${p}`);

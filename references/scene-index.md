@@ -14,6 +14,7 @@
 | 不知道仓库里某个文件是干什么的 | `file-map.md` |
 | 技能没被想起来用、或看起来被乱用 | `trigger-eval.md` |
 | 做 UI：布局、配色、组件、动效、暗色、苹果风 | `ui-checklist.md` + `apple-design.md` + `apple-style.css` |
+| 验交互：按钮/菜单/弹窗点得动吗、右键与键盘、连点与慢网 | `interaction-sweep.md`（+ `ui-checklist.md` 状态矩阵） |
 | 多端/跨系统验收：手机、平板、电脑、不同浏览器内核、Windows/Linux/Android | `env-matrix.md`（+ `ui-checklist.md` 的视口段） |
 | 安全审计：路径穿越、越权、泄露、上传、日志脱敏 | `security-checklist.md` |
 | 写盘/安装/升级/编码（BOM、LF、权限）出问题 | `lessons-write-install.md` |

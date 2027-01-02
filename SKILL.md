@@ -89,13 +89,13 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 `SKILL.md` 只放工作流、门禁、判断标准和禁止事项；清单、案例、细则放 `references/`，按需读取。
 
 - 不知道该读哪个 references → `references/scene-index.md`（场景索引：遇到什么事读哪个文件），**开工时扫一眼**。
-- 全部文件（references/ 25 个文件含 1 个样式资产、scripts/ 16 个、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
+- 全部文件（references/ 27 个文件含 1 个样式资产、scripts/ 16 个、状态文件、`versions.json`）各自放什么、什么时候读 → `references/file-map.md`，**开工时读一次**。
 - 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 → `references/gate-registry.md`；低于基线时 `scripts/gate-coverage.mjs` 会 FAIL。
 - 五道门各自拦什么、拦不住什么、红灯先信哪一行（接手必读） → `references/gate-chain.md`。
 - 每条硬规矩是机器拦的还是只能靠人（加规矩/加校验前必看） → `references/rule-coverage.md`。
 - 经验库分片：`references/lessons-write-install.md`、`references/lessons-data-backend.md`、`references/lessons-env-ship.md`、`references/lessons-gates-ui.md`，索引与检索口诀在 `references/lessons-learned.md`。
 - 正文预算 ≤ 40000 字符，超过 37000 由审计告警。新增规则前先在正文与 `references/` 检索同类；超预算就下沉，并在 file-map 登记。
-当前版本：1.31.55（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
+当前版本：1.31.56（变更与回滚方式见 `CHANGELOG.md`；历史备份在 `_archive/`，不要放进技能根目录）。
 
 ## 一页速查（TL;DR）
 
@@ -473,6 +473,7 @@ node scripts/bind-project.mjs --check     # 已绑定退出 0，未绑定退出 
 1. **尺寸跟真实内容走**：不为好看牺牲信息；留白用来分组，不用来填空。
 2. **一致性靠打勾不靠记性**：按钮/表单/弹窗/表格四类组件 + hover/按下/禁用三态 + 空态与报错兜底，逐项过 ui-checklist。
 3. **必须在真视口验收**：390 宽与桌面宽各一遍、明暗两套主题、不同浏览器内核各一次，截图存档才算验过。
+4. **人为行为全遍历**：截图只证明「画对了」，不证明「点得动」。每个可交互元素按真人动作逐条走——hover / 左键 / 右键 / 双击 / 长按 / Tab 聚焦 + Enter/Space / Esc / 点遮罩 / 输入中文与 emoji / 粘贴超长 / 连点两次 / 慢网 2-5s / 断网恢复。清单、每类控件的期望、记录格式与「什么改动必须整轮走」见 `references/interaction-sweep.md`；只在「看起来没问题」上打勾不算验过，要给控件尺寸、请求次数这类数据。
 
 ## 性能、稳定性与数据安全
 

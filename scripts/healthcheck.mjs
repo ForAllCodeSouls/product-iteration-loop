@@ -29,10 +29,21 @@ const run = (cmd, args) => {
 
 const steps = [];
 
+// 解释器不能假设在 PATH 上：受限沙箱里 `powershell` 名字解析不到，但 exe 就在 System32。
+// 顺序：环境变量显式指定 → PATH 上的 powershell → System32 完整路径 → pwsh。
+function psExe() {
+  if (process.env.PIL_POWERSHELL) return process.env.PIL_POWERSHELL;
+  if (!isWin) return 'pwsh';
+  const full = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+  if (spawnSync('powershell', ['-NoProfile', '-Command', 'exit 0']).status === 0) return 'powershell';
+  if (spawnSync(full, ['-NoProfile', '-Command', 'exit 0']).status === 0) return full;
+  return 'pwsh';
+}
+
 // 1) 审计：完整性 + 版本一致 + 结构门禁
 {
   const r = isWin
-    ? run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts', 'audit-skill.ps1')].concat(quick ? ['-Quick'] : []))
+    ? run(psExe(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts', 'audit-skill.ps1')].concat(quick ? ['-Quick'] : []))
     : run('bash', [path.join(root, 'scripts', 'audit-skill.sh')].concat(quick ? ['--quick'] : []));
   const lines = r.out.split('\n').map((l) => l.trim()).filter(Boolean);
   // 优先取带版本号那行（[OK] v1.31.1 | ...）：两侧脚本收尾行不一样，只取最后一条会取到章程结论

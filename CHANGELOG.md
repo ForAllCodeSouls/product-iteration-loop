@@ -1,3 +1,16 @@
+## 1.31.56 — 2027-01-02
+
+四条，其中最后一条是用户新提的：
+
+- **人为行为全遍历（新规则）**：`SKILL.md`「多端 UI」加第 4 条判据——截图只证明画对了，不证明点得动；每个可交互元素按真人动作逐条走（hover / 左键 / 右键 / 双击 / 长按 / Tab+Enter / Esc / 点遮罩 / 中文与 emoji / 超长粘贴 / 连点两次 / 慢网 2-5s / 断网恢复）。细则进新文件 `references/interaction-sweep.md`：DOM 枚举可交互元素的脚本、12 类控件各自的期望、键盘与触摸整链、时序与失败路径、逐条记录格式、「什么改动必须整轮走」分级表。
+- **`plan-gates` 耗时改用实测值**：新增 `--record A=205,C=5`（写 `_state/gate-timing.json`，本机产物不进仓库），建议里用实测并标注「实测/默认」；没实测才退回内置默认。
+- **`check-registry` 第 13 条**：references 里出现的 `check:<id>` 必须是审计真实存在的校验 id（改 id 忘改文档，规则就变成假承诺）。
+- **`install.ps1` 装完打印各副本版本**：装好的版本 | sibling 副本 | `versions.json` 的 vm，有分叉直接黄字点名——「装了但那份还是旧版」不必等跑错才发现。
+
+- **解释器不再假设在 PATH 上**：受限沙箱里 \`powershell\` 名字解析不到、exe 却在 System32，\`gate-selftest\`/\`healthcheck\` 直接报「环境问题退出 2」，把干净的副本判成误报。现在按 \`PIL_POWERSHELL\` → PATH → System32 完整路径 → \`pwsh\` 依次回退。
+
+守护同步：gate-coverage 新增 4 组锚点（实测耗时、check: 反查、版本对照、全遍历判据必须落在正文且参考文件有右键/连点），gate-selftest 加 4 条造错用例（55 → 59）。references 27 个文件（含 1 个样式资产）。
+
 ## 1.31.55 — 2027-01-02
 
 - **行尾守护扩到整个 scripts 目录**：1.31.54 给 `audit-skill.ps1` 打补丁时混进了 CRLF，提交时 git 静默归一化成 LF、本机门禁全绿全看不出差异——只守 `install.ps1`/`update.ps1` 不够。现在根目录与 `scripts/` 的 ps1/sh/mjs 一律纯 LF（`scripts/vp-fixtures/` 例外，那里故意放了带 CR 的样本）。顺手把 `audit-skill.ps1` 归一化成 LF。
