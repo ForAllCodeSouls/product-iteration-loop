@@ -86,8 +86,34 @@ if (check) {
     ['references/file-map.md', 'B'], ['docs/testing.md', 'B'],
     ['notes.md', 'C'], ['references/apple-style.css', 'B'],
   ];
+  // 夹具表跟着目录走：references/ 新加一篇就必须能判成 B、scripts/ 新加一个就必须是 A。
+  // 只靠手工维护夹具表，新文件永远没人给它写夹具——「改了源码被降成文案档」这种回归，
+  // 要等到真的省掉测试那天才疼。
+  const AUTO_DIRS = ['references', 'scripts', 'scripts/vp-fixtures'];
+  const seen = new Set(CASES.map(([f]) => f));
+  const auto = [];
+  const scan = (rel, want, re) => {
+    let ents = [];
+    try { ents = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { ents = []; }
+    for (const e of ents) {
+      if (e.isDirectory()) continue;
+      if (re && !re.test(e.name)) continue;
+      const f = rel + '/' + e.name;
+      if (seen.has(f)) continue;
+      seen.add(f);
+      auto.push([f, want]);
+    }
+  };
+  if (AUTO_DIRS.includes('references')) scan('references', 'B');
+  if (AUTO_DIRS.includes('scripts')) scan('scripts', 'A', /\.(mjs|sh|ps1)$/);
+  if (AUTO_DIRS.includes('scripts/vp-fixtures')) scan('scripts/vp-fixtures', 'A');
+  const CASES_ALL = CASES.concat(auto);
+  if (!auto.length) {
+    console.log('[FAIL] 分级器没跟着目录自动扩充夹具（AUTO_DIRS 空了？）：新文件会没有夹具可判');
+    process.exit(10);
+  }
   const bad = [];
-  for (const [f, want] of CASES) {
+  for (const [f, want] of CASES_ALL) {
     const [got] = classify(f);
     if (got !== want) bad.push(`${f}：期望 ${want}，实际 ${got}`);
   }
@@ -96,7 +122,7 @@ if (check) {
     for (const b of bad) console.log('  ' + b);
     process.exit(10);
   }
-  console.log(`[ OK ] 分级器自证通过：${CASES.length} 条夹具，门禁类路径一律全量档，未知路径不降级。`);
+  console.log(`[ OK ] 分级器自证通过：${CASES_ALL.length} 条夹具（手写 ${CASES.length} + 目录自动 ${auto.length}），门禁类路径一律全量档，未知路径不降级。`);
   process.exit(0);
 }
 

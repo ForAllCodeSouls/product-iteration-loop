@@ -435,6 +435,30 @@ addCase('CI 没有超时上限', () => {
   if (after === src) throw new Error('造错锚点失效：ci.yml 里没有 timeout-minutes');
   fs.writeFileSync(p, after);
 }, true, 'coverage');
+// 分级器夹具不再跟着目录扩充（新加文件没人写夹具，被降级也没人发现）必须被拦。
+addCase('plan-gates 夹具不再跟着目录扩充', () => {
+  const p = path.join(tmp, 'scripts', 'plan-gates.mjs');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('AUTO_DIRS')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：plan-gates 里没有 AUTO_DIRS');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// 审计把「顶段标题缺失」并回版本校验（出红时分不清是缺标题还是版本没跟）必须被拦。
+addCase('审计不再单独判定顶段标题缺失', () => {
+  const p = path.join(tmp, 'scripts', 'audit-skill.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('没有顶段标题')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：audit-skill.ps1 里没有顶段标题判定');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
+// CI 轮询没有次数预算（卡住时把未登录的 60 次/小时额度吃光，后面全 403）必须被拦。
+addCase('update.ps1 轮询没有次数预算', () => {
+  const p = path.join(tmp, 'update.ps1');
+  const src = fs.readFileSync(p, 'utf8');
+  const after = src.split('\n').filter((l) => !l.includes('poll budget spent')).join('\n');
+  if (after === src) throw new Error('造错锚点失效：update.ps1 里没有轮询预算');
+  fs.writeFileSync(p, after);
+}, true, 'coverage');
 const LABEL = { audit: '审计', coverage: '守护', healthcheck: '体检单' };
 
 let bad = 0;

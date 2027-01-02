@@ -379,6 +379,10 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       ['推送前先探远端可达', /ls-remote origin/],
       // 1.31.46：只有预检带了网络预算，两处 push 还是裸的——断网时 push 同样能挂几分钟。
       ['推送也带网络预算', /@netBudget -c credential\.helper=/],
+      // 1.31.54：未登录 api.github.com 每小时只给 60 次；卡住的轮询会把额度悄悄吃光，
+      // 之后所有查询都 403 却看不出原因。轮询也要有次数预算，并把花掉的请求数报出来。
+      ['轮询有次数预算', /poll budget spent/],
+      ['轮询报出请求数耗时', /CI poll: /],
             ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
     if (lost.length) problems.push(`update.ps1 的发布守门被拆了：缺 ${lost.join('、')}（推完就装 = 红版本直接上机）`);
@@ -402,8 +406,18 @@ else console.log('[OK] .sh 行尾全是 LF，没有混进 CR');
       // 分级器凭空给建议是不够的：必须有 --check 自证模式，且 CI 里真的跑它，否则它被改松了没人知道。
       ['自带 --check 自证模式', /--check 发现分级被改松/],
       ['自证失败退出码 10', /process\.exit\(10\)/],
+      // 夹具表必须跟着目录走：references/ 或 scripts/ 里新加的文件没有夹具，被降级也没人发现。
+      ['夹具跟着目录自动扩充', /const AUTO_DIRS = \['references', 'scripts', 'scripts\/vp-fixtures'\]/],
+      ['自动夹具为空就失败', /AUTO_DIRS 空了？/],
     ];
     const lost = need.filter(([, re]) => !re.test(body)).map(([n]) => n);
+    // 审计把「顶段标题缺失」与「顶段版本没跟」分开成两条校验，否则出红时分不清是哪一种。
+    for (const [f, tag] of [['scripts/audit-skill.ps1', 'ps1'], ['scripts/audit-skill.sh', 'sh']]) {
+      const ap = path.join(root, f);
+      const ab = fs.existsSync(ap) ? fs.readFileSync(ap, 'utf8') : '';
+      if (!/changelog-version/.test(ab)) problems.push(`${tag} 审计缺 changelog-version（顶段版本与正文不一致归它管）`);
+      if (!/没有顶段标题/.test(ab)) problems.push(`${tag} 审计缺「顶段标题缺失」判定（没有顶段就切不开段落）`);
+    }
     if (lost.length) problems.push(`plan-gates 的兜底被拆了：缺 ${lost.join('、')}（分级器把没见过的改动判成轻量档 = 悄悄省掉测试）`);
     else console.log('[OK] plan-gates 分级器兜底齐全：未知路径一律按全量，docs 非文本不放行，自带 --check 自证');
     const ci = path.join(root, '.github', 'workflows', 'ci.yml');

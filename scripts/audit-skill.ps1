@@ -3,7 +3,7 @@
 #   -Quick  每次调用前的轻量自检：完整性 + 版本漂移（跨平台同一套判定）
 param([switch]$Quick, [switch]$ListChecks)
 # 校验清单（唯一真相：新增/删除校验必须同时改这里与 .sh，否则 gate-coverage 会拦）
-$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing', 'rule-coverage')
+$checkIds = @('size-budget', 'dangling-ref', 'refs-registered', 'lessons-count', 'lessons-numbering', 'lessons-range', 'hub-no-entry', 'hub-size', 'todo-marker', 'scripts-present', 'versions-local', 'versions-vm', 'changelog-top', 'changelog-version', 'versions-date', 'health-record', 'doc-flags', 'stray-root', 'charter-landing', 'rule-coverage')
 if ($ListChecks) { $checkIds | ForEach-Object { Write-Output "CHECK $_" }; exit 0 }
 # 必检脚本清单（唯一真相：--quick 与全量都读这一份，别在两个分支各写一遍）
   # PIL-NUM: budget=40000 margin-warn=4000  （机器核对：与 gate-coverage.mjs / audit-skill.sh 必须同值）
@@ -55,9 +55,11 @@ if ($Quick) {
     } catch { Write-Output '[FAIL] versions.json 解析失败'; $verBadQ = $true }
   }
   $clQ = Join-Path $root 'CHANGELOG.md'
-  if ((Test-Path -LiteralPath $clQ) -and $ver) {
+  if (Test-Path -LiteralPath $clQ) {
+    # changelog-top：顶段标题必须存在（没有它「这一版改了什么」的入口就没了，段落也切不开）
     $mtQ = [regex]::Match([System.IO.File]::ReadAllText($clQ, [System.Text.Encoding]::UTF8), '(?m)^##\s*([\d.]+)\s*[—–-]')
-    if ($mtQ.Success -and $mtQ.Groups[1].Value -ne $ver) { Write-Output "[FAIL] CHANGELOG 顶段版本 $($mtQ.Groups[1].Value) 与正文版本 $ver 不一致"; $verBadQ = $true }
+    if (-not $mtQ.Success) { Write-Output '[FAIL] CHANGELOG 没有顶段标题（格式 ## x.y.z — YYYY-MM-DD）'; $verBadQ = $true }
+    elseif ($ver -and $mtQ.Groups[1].Value -ne $ver) { Write-Output "[FAIL] CHANGELOG 顶段版本 $($mtQ.Groups[1].Value) 与正文版本 $ver 不一致"; $verBadQ = $true }
   }
   # versions-date：versions.json 的 updated 必须等于 CHANGELOG 顶段那一版的日期（改了版本日期没跟，两侧时间轴就对不上）
   if ((Test-Path -LiteralPath $vjQ) -and (Test-Path -LiteralPath $clQ)) {
@@ -241,10 +243,13 @@ if (Test-Path -LiteralPath $vjP) {
   } catch { [void]$fails.Add('versions.json 解析失败') }
 } else { Write-Output '[INFO] no versions.json, skip cross-side check' }
 $clP2 = Join-Path $root 'CHANGELOG.md'
-if ((Test-Path -LiteralPath $clP2) -and $verX) {
+if (Test-Path -LiteralPath $clP2) {
+  # changelog-top 只认「顶段标题在不在」，版本是否等于正文拆给 changelog-version：
+  # 一条校验只回答一件事，出红时才知道是「没写顶段」还是「版本没跟」。
   $ct2 = [System.IO.File]::ReadAllText($clP2, [System.Text.Encoding]::UTF8)
   $mmC = [regex]::Match($ct2, '(?m)^##\s*([\d.]+)\s*[—–-]')
-  if ($mmC.Success -and $mmC.Groups[1].Value -ne $verX) { [void]$fails.Add("CHANGELOG top $($mmC.Groups[1].Value) vs body $verX") }
+  if (-not $mmC.Success) { [void]$fails.Add('CHANGELOG 没有顶段标题（格式 ## x.y.z — YYYY-MM-DD）') }
+  elseif ($verX -and $mmC.Groups[1].Value -ne $verX) { [void]$fails.Add("CHANGELOG top $($mmC.Groups[1].Value) vs body $verX") }
 }
 
 # 9b) versions.json updated 日期必须与 CHANGELOG 顶段那一版的日期一致

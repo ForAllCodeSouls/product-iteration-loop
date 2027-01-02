@@ -28,7 +28,7 @@
 | `references/scene-index.md` | 场景索引：遇到什么事读哪个文件。22 个 references 里除自己和样式资产外，每个都必须被某一行引用（`check-registry.mjs` 硬拦），表里写的路径必须真实存在 | 每次开工先扫一眼；不知道该读哪个文件时 |
 | `references/file-map.md`（本文件） | 全部文件的分工与触发条件 | 开工时读一次 |
 | `scripts/suggest-track.mjs` | 台账工具：`--list / --check / --add / --done / --reject`；有未落地退出 10 | 第 0 步附带；收到或落实建议时 |
-| `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算与余量告警、悬空引用、references 登记完整性、经验索引一致、两侧版本一致、CHANGELOG 顶段版本、未决标记 | 改完本技能后 |
+| `scripts/audit-skill.ps1` / `.sh` | 本技能自检：体积预算与余量告警、悬空引用、references 登记完整性、经验索引一致、两侧版本一致、CHANGELOG 顶段标题存在 + 顶段版本（拆成两条独立校验，出红能分清是哪一种）、未决标记 | 改完本技能后 |
 | `scripts/check-charter-refs.mjs` | 章程落点核验：50 条表里指向的章节名与 references/scripts 路径必须真实存在；由 audit 在末尾自动调用 | 改章程或改章节标题后必跑 |
 | `scripts/viewport-check.mjs` | 网页多视口自主检查（零依赖 CDP），产出 `report.md` + 逐视口截图 | 任何网页 UI 批次 |
 | `scripts/security-check.mjs` | 网页安全体检：安全头、敏感路径、目录列表、错误页泄露、指纹、限速，产出 `report.md` + `report.json` | 任何网页/接口批次，上线前必跑 |
@@ -38,8 +38,8 @@
 | `scripts/check-drift.mjs` | 内容漂移核对：拉 GitHub `main` 的 tar.gz 在内存里解析，跟本地目录逐文件比 sha256（文本按 LF 归一），列出 [DIFF] / [LOCAL-ONLY] / [REMOTE-ONLY]；只比版本号会漏掉「正文改了一侧没同步」。联网失败打 [SKIP] 退出码 0 | `healthcheck --online`、发布前后怀疑两侧不同步时 |
 | `scripts/check-registry.mjs` | 登记反向核对（12 条：含触发评测集 ≥8+8 条、description ≤700 字符、触发词表与 description 不脱节、CHANGELOG 版本标题必须独占一行）：磁盘上每个 `scripts/` 与 `references/` 文件都必须在 file-map.md 里有行，file-map 里写的路径也必须真实存在（防「加了文件没登记」「删了文件留旧行」）；磁盘上的每个脚本还必须同时进 `audit-skill.ps1`/`audit-skill.sh` 的必检清单（防「新加脚本忘了挂检查」）；由 `gate-coverage` 第 11 项调用 | 加/删任何脚本或 references 后、发布前、CI |
 | `scripts/parity-check.mjs` | 两侧判定对照：把技能复制到临时目录，造 6 种已知错（版本不一致 / CHANGELOG 顶段 / 伪参数 / 纪律表坏 id / 必填脚本缺失 / 干净副本），`.sh` 与 `.ps1` 各跑一遍，要求退出码相同；缺 bash 或 PowerShell 时打 SKIP 退 0 | CI（Linux runner 两者都有）；本机与云主机各缺一侧，会 SKIP |
-| `scripts/gate-coverage.mjs` | 门禁基线守护（逐项块，只增不减）：比对审计 [FAIL] 校验点与自检用例数、.sh 里 CR 与 heredoc 串味/粘连行、编码/BOM/行尾、`.gitattributes` 与二进制嗅探、CI 两侧覆盖、plan-gates 兜底，低于 `references/gate-registry.md` 基线就 FAIL——防止删校验、删用例把门禁悄悄改松 | 改完审计脚本或自检用例后、发布前、CI |
-| `scripts/plan-gates.mjs` | 测试分级器+自证：按改动文件给出「这轮最少跑哪几道门 + 各步耗时」，未知路径一律按全量（fail-safe），`--files` 显式给清单、`--json` 给脚本消费、`--check` 用 16 条夹具路径断言分级没被改松（不符退出 10，CI 里跑）；只建议不拦人，发布前仍走全量 | 每一轮改完、决定要不要跑全量前 |
+| `scripts/gate-coverage.mjs` | 门禁基线守护（逐项块，只增不减）：比对审计 [FAIL] 校验点与自检用例数、.sh 里 CR 与 heredoc 串味/粘连行、编码/BOM/行尾、`.gitattributes` 与二进制嗅探、CI 两侧覆盖、plan-gates 兜底与自动夹具、audit 的 changelog 拆分、update.ps1 轮询次数预算、install.ps1 装前查磁盘，低于 `references/gate-registry.md` 基线就 FAIL——防止删校验、删用例把门禁悄悄改松 | 改完审计脚本或自检用例后、发布前、CI |
+| `scripts/plan-gates.mjs` | 测试分级器+自证：按改动文件给出「这轮最少跑哪几道门 + 各步耗时」，未知路径一律按全量（fail-safe），`--files` 显式给清单、`--json` 给脚本消费、`--check` 断言分级没被改松（16 条手写夹具 + 扫描 references/、scripts/、scripts/vp-fixtures 自动扩充的夹具；不符或自动夹具为空则退出 10，CI 里跑）；只建议不拦人，发布前仍走全量 | 每一轮改完、决定要不要跑全量前 |
 | `references/gate-registry.md` | 门禁基线数字（审计校验点数、自检用例数）与「只增不减」的改数字规矩 | 加/删校验点或用例时 |
 | `references/gate-chain.md` | 门禁链一页说明：五道门的分工表（拦什么 / 拦不住什么 / 误报怎么处理）、红灯先看哪一行、每条门是怎么被真实事故逼出来的 | 第一次接手门禁、或某道门亮红却不知道信哪行时 |
 | `references/rule-coverage.md` | 纪律 vs 校验对照表：每条硬规矩落到 `check:<id>` 或 `manual`（人工的必须写清为什么机器拦不住）；加规矩/加校验前必须更新 | 加或删规矩、加校验、怀疑「这条规矩其实没人查」时 |

@@ -193,7 +193,18 @@ if ($NoPush -or $NoWaitCi) {
   $deadline = (Get-Date).AddSeconds($CiTimeoutSec)
   $verdict = "timeout"
   $lastNote = ""
+  # Network budget: unauthenticated api.github.com allows 60 requests/hour. A stuck poll loop
+  # can eat that quietly and then every later call (this script, the agent, CI queries) fails
+  # 403 with no clue why. Count polls and stop early when the allowance gets thin.
+  $polls = 0
+  $maxPolls = 24
+  $pollStart = Get-Date
   while ((Get-Date) -lt $deadline) {
+    if ($polls -ge $maxPolls) {
+      $lastNote = "poll budget spent ($polls requests)"
+      break
+    }
+    $polls++
     try {
       $runs = Invoke-RestMethod -Uri ("https://api.github.com/repos/$User/$Repo/actions/runs?head_sha=" + $headSha + "&per_page=1") -Headers $hdr -TimeoutSec 20
       $run = $runs.workflow_runs | Select-Object -First 1
@@ -213,6 +224,8 @@ if ($NoPush -or $NoWaitCi) {
     $lastNote = "still $($run.status)"
     Start-Sleep -Seconds 15
   }
+  $pollSec = [int]((Get-Date) - $pollStart).TotalSeconds
+  Say ("    CI poll: " + $polls + " requests, " + $pollSec + "s spent") "DarkGray"
   if ($verdict -eq "success") {
     Say ("    CI green: " + $lastNote) "Green"
   } elseif ($verdict -eq "failure") {

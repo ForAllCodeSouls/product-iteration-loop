@@ -20,7 +20,8 @@
 | 必检脚本齐全 | `check:scripts-present` | 清单里的脚本少一个就 FAIL；清单只在 `.ps1` 顶部与 `.sh` 头部各写一份，快速与全量都读它，不再在两个分支各写一遍 |
 | 正文版本 = `versions.json` 的 `local` | `check:versions-local` | 改版本必须三处一起改 |
 | 正文版本 = `versions.json` 的 `vm` | `check:versions-vm` | 另一侧没同步只 WARN，同步前别发布 |
-| `CHANGELOG` 顶段版本 = 正文版本 | `check:changelog-top` | 顶段就是「这一版改了什么」的入口 |
+| `CHANGELOG` 必须有顶段标题（`## x.y.z — 日期`） | `check:changelog-top` | 没有顶段就切不开段落、也找不到「这一版改了什么」 |
+| `CHANGELOG` 顶段版本 = 正文版本 | `check:changelog-version` | 一条校验只答一件事：出红时能分清「没写顶段」和「版本没跟」 |
 | `versions.json` 的 `updated` = `CHANGELOG` 顶段日期 | `check:versions-date` | 只比版本号会漏掉「日期悄悄过期」 |
 | 体检记录必须是当前这一版 | `check:health-record` | 改完版本没重跑体检单，会被点名 |
 | 正文里写的命令行参数必须真实存在于对应脚本 | `check:doc-flags` | 「文档说 `--quick`、脚本是 `-Quick`」照抄即失败 |

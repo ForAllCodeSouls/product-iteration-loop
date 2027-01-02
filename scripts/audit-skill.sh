@@ -13,7 +13,7 @@ QUICK=""
 # PIL-NUM: budget=40000 margin-warn=4000  （机器核对：与 gate-coverage.mjs / audit-skill.ps1 必须同值）
 NEED_SCRIPTS='scripts/audit-skill.sh scripts/audit-skill.ps1 scripts/viewport-check.mjs scripts/security-check.mjs scripts/check-update.mjs scripts/bind-project.mjs scripts/suggest-track.mjs scripts/check-charter-refs.mjs scripts/contrast.mjs scripts/gate-selftest.mjs scripts/gate-coverage.mjs scripts/healthcheck.mjs scripts/check-drift.mjs scripts/parity-check.mjs scripts/check-registry.mjs scripts/plan-gates.mjs'
 export PIL_NEED_SCRIPTS="$NEED_SCRIPTS"
-CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top versions-date health-record doc-flags stray-root charter-landing rule-coverage"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
+CHECK_IDS="size-budget dangling-ref refs-registered lessons-count lessons-numbering lessons-range hub-no-entry hub-size todo-marker scripts-present versions-local versions-vm changelog-top changelog-version versions-date health-record doc-flags stray-root charter-landing rule-coverage"  # 校验清单（唯一真相：与 .ps1 的 $checkIds 必须一致，gate-coverage 会拦）
 case "$ARG1" in
   --quick) QUICK=1; export PIL_QUICK=1 ;;
   --quiet) QUIET="--quiet" ;;
@@ -71,9 +71,12 @@ if os.environ.get('PIL_QUICK'):
         except Exception:
             print('[FAIL] versions.json 解析失败'); ver_bad = True
     clq = os.path.join(root, 'CHANGELOG.md')
-    if os.path.exists(clq) and ver:
+    if os.path.exists(clq):
+        # changelog-top：顶段标题必须在（没有它段落切不开、也找不到「这一版改了什么」）
         mtq = re.search(r'^##\s*([\d.]+)\s*[—–-]', io.open(clq, encoding='utf-8').read(), re.M)
-        if mtq and mtq.group(1) != ver:
+        if not mtq:
+            print('[FAIL] CHANGELOG 没有顶段标题（格式 ## x.y.z — YYYY-MM-DD）'); ver_bad = True
+        elif ver and mtq.group(1) != ver:
             print(f'[FAIL] CHANGELOG 顶段版本 {mtq.group(1)} 与正文版本 {ver} 不一致'); ver_bad = True
     # versions-date：versions.json 的 updated 必须等于 CHANGELOG 顶段那一版的日期
     if os.path.exists(vjq) and os.path.exists(clq):
@@ -266,10 +269,14 @@ if os.path.exists(vj):
 else:
     print('[INFO] 无 versions.json，跳过两侧版本核对')
 clp = os.path.join(root, 'CHANGELOG.md')
-if os.path.exists(clp) and verX:
+if os.path.exists(clp):
+    # changelog-top 只管「顶段标题在不在」，版本是否等于正文归 changelog-version：
+    # 一条校验只回答一件事，出红时才知道是「没写顶段」还是「版本没跟」。
     ct2 = io.open(clp, encoding='utf-8').read()
     mm2 = re.search(r'^##\s*([\d.]+)\s*[—–-]', ct2, re.M)
-    if mm2 and mm2.group(1) != verX:
+    if not mm2:
+        fails.append('CHANGELOG 没有顶段标题（格式 ## x.y.z — YYYY-MM-DD）')
+    elif verX and mm2.group(1) != verX:
         fails.append(f'CHANGELOG 顶段版本 {mm2.group(1)} 与正文版本 {verX} 不一致')
 
 
